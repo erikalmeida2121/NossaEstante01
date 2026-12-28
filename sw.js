@@ -1,4 +1,4 @@
-const CACHE = 'nossa-estante-v1';
+const CACHE = 'nossa-estante-v2';
 const APP = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 const CDN = ['cdn.tailwindcss.com', 'www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'image.tmdb.org'];
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Nossa Estante — Filmes &amp; Séries</title>
+  <title>Nossa Estante</title>
   <link rel="manifest" href="manifest.webmanifest" />
   <meta name="theme-color" content="#0b1120" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -25,648 +25,2629 @@
     }
     if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
   </script>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
   <style>
     :root {
-      color-scheme: dark;
+      --bg-app: #F2F5F9;
+      --bg-surface: #FFFFFF;
+      --border-hairline: #E2E8F0;
+      --accent: #2563eb;
+      --accent-2: #38bdf8;
     }
-    html {
+    html.dark {
+      --bg-app: #0b1120;
+      --bg-surface: #1e293b;
+      --border-hairline: #334155;
+      --accent: #2563eb;
+      --accent-2: #38bdf8;
+    }
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      max-width: 100vw;
+      overflow-x: hidden;
       overflow-y: scroll;
       scrollbar-gutter: stable;
-      background-color: #0b1120;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      box-sizing: border-box;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg-app);
     }
-    body {
-      background-color: #0b1120;
-      color: #f1f5f9;
-      min-height: 100vh;
-      margin: 0;
-      -webkit-tap-highlight-color: transparent;
+    .overflow-wrap-anywhere {
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
-    .pb-safe {
-      padding-bottom: max(0.875rem, env(safe-area-inset-bottom));
+    .poster-card {
+      transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
     }
-    /* Fast Netflix-style splash screen */
-    #splashScreen {
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: radial-gradient(circle at center, #111c34 0%, #0b1120 70%);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      transition: opacity 0.35s ease, visibility 0.35s ease;
+    .poster-card:hover {
+      transform: translateY(-2px);
     }
-    #splashScreen.hide {
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
+    @keyframes shufflePulse {
+      0%, 100% { transform: scale(1) rotate(0deg); }
+      50% { transform: scale(1.03) rotate(-1deg); }
     }
-    @keyframes netflixZoom {
-      0% { transform: scale(0.82); opacity: 0; }
-      35% { transform: scale(1.04); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
+    .shuffle-anim {
+      animation: shufflePulse 160ms ease-in-out infinite;
     }
-    .splash-logo-anim {
-      animation: netflixZoom 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    @keyframes introLogoZoom {
+      0% { transform: scale(0.72); opacity: 0; filter: drop-shadow(0 0 0 rgba(37,99,235,0)); }
+      35% { transform: scale(1.04); opacity: 1; filter: drop-shadow(0 0 28px rgba(56,189,248,0.55)); }
+      70% { transform: scale(1); opacity: 1; filter: drop-shadow(0 0 18px rgba(37,99,235,0.45)); }
+      100% { transform: scale(1.18); opacity: 0.92; filter: drop-shadow(0 0 36px rgba(56,189,248,0.25)); }
     }
-    /* Remove flicker on shelf toggle */
-    .shelf-toggle-btn {
-      transition: none !important;
+    @keyframes introTitleFade {
+      0%, 22% { opacity: 0; transform: translateY(10px); }
+      52%, 85% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-4px); }
     }
-    .hide-scrollbar::-webkit-scrollbar { display: none; }
-    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .intro-logo-anim {
+      animation: introLogoZoom 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .intro-title-anim {
+      animation: introTitleFade 1.15s ease-out forwards;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.35); border-radius: 9999px; }
   </style>
 </head>
-<body class="bg-[#0b1120] text-slate-100 antialiased">
+<body class="bg-[#F2F5F9] dark:bg-[#0b1120] text-[#14181F] dark:text-white min-h-screen antialiased selection:bg-blue-600/25">
 
-  <!-- Splash Screen -->
-  <div id="splashScreen" onclick="dismissSplash()">
-    <div class="splash-logo-anim flex flex-col items-center gap-3">
-      <svg class="w-28 h-28 drop-shadow-2xl" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Nossa Estante Logo">
+  <!-- Tela de abertura rápida estilo Netflix (toque para pular) -->
+  <div id="introSplash" onclick="window.dismissIntroSplash()" class="fixed inset-0 z-[9999] bg-[#0b1120] flex flex-col items-center justify-center gap-4 select-none cursor-pointer transition-opacity duration-300">
+    <div class="w-28 h-28 intro-logo-anim">
+      <svg viewBox="0 0 100 100" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
         <defs>
-          <linearGradient id="clapGradS" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stop-color="#38bdf8"/>
-            <stop offset="100%" stop-color="#2563eb"/>
+          <linearGradient id="splashBodyGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#172554" />
+            <stop offset="100%" stop-color="#0b132b" />
           </linearGradient>
-          <linearGradient id="goldGradS" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#fde047"/>
-            <stop offset="100%" stop-color="#f59e0b"/>
+          <linearGradient id="splashBorderGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#38bdf8" />
+            <stop offset="50%" stop-color="#2563eb" />
+            <stop offset="100%" stop-color="#60a5fa" />
+          </linearGradient>
+          <linearGradient id="splashStarGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fde047" />
+            <stop offset="100%" stop-color="#fbbf24" />
           </linearGradient>
         </defs>
-        <g transform="rotate(-12 18 42)">
-          <rect x="18" y="24" width="84" height="16" rx="4" fill="url(#clapGradS)"/>
-          <path d="M32 24L24 40H36L44 24H32ZM56 24L48 40H60L68 24H56ZM80 24L72 40H84L92 24H80Z" fill="#ffffff" fill-opacity="0.95"/>
+        <g transform="rotate(-11 18 34)">
+          <rect x="16" y="21" width="68" height="12" rx="3" fill="#2563eb" stroke="#38bdf8" stroke-width="1.5" />
+          <polygon points="24,21 34,21 29,33 19,33" fill="#f8fafc" />
+          <polygon points="44,21 54,21 49,33 39,33" fill="#f8fafc" />
+          <polygon points="64,21 74,21 69,33 59,33" fill="#f8fafc" />
         </g>
-        <rect x="18" y="42" width="84" height="12" rx="3" fill="#1d4ed8"/>
-        <path d="M32 42L26 54H38L44 42H32ZM56 42L50 54H62L68 42H56ZM80 42L74 54H86L92 42H80Z" fill="#e0f2fe"/>
-        <rect x="18" y="54" width="84" height="50" rx="8" fill="#0f172a" stroke="url(#clapGradS)" stroke-width="3.5"/>
-        <line x1="20" y1="79" x2="100" y2="79" stroke="#38bdf8" stroke-width="2.5"/>
-        <path d="M37 60L39.6 65.2L45.3 66L41.2 70L42.2 75.7L37 73L31.8 75.7L32.8 70L28.7 66L34.4 65.2L37 60Z" fill="url(#goldGradS)"/>
-        <rect x="56" y="64" width="16" height="5" rx="1.5" fill="#38bdf8"/>
-        <rect x="54" y="70" width="20" height="5" rx="1.5" fill="#60a5fa"/>
-        <rect x="81" y="61" width="6" height="15" rx="1.5" fill="#38bdf8" transform="rotate(-12 84 68)"/>
-        <rect x="28" y="84" width="6" height="16" rx="1.5" fill="#60a5fa"/>
-        <rect x="36" y="84" width="5" height="16" rx="1.5" fill="#38bdf8" transform="rotate(-10 38 92)"/>
-        <path d="M56 85L68 92L56 99V85Z" fill="#e0f2fe"/>
-        <rect x="75" y="90" width="17" height="4" rx="1" fill="#38bdf8"/>
-        <rect x="77" y="95" width="15" height="4" rx="1" fill="#2563eb"/>
+        <rect x="16" y="34" width="68" height="10" rx="2" fill="#1d4ed8" stroke="#38bdf8" stroke-width="1.5" />
+        <polygon points="28,34 38,34 33,44 23,44" fill="#f8fafc" />
+        <polygon points="48,34 58,34 53,44 43,44" fill="#f8fafc" />
+        <polygon points="68,34 78,34 73,44 63,44" fill="#f8fafc" />
+        <circle cx="21" cy="39" r="2" fill="#e0f2fe" />
+        <path d="M16 44 H84 V78 A10 10 0 0 1 74 88 H26 A10 10 0 0 1 16 78 Z" fill="url(#splashBodyGrad)" stroke="url(#splashBorderGrad)" stroke-width="2.6" />
+        <line x1="18" y1="65.5" x2="82" y2="65.5" stroke="#38bdf8" stroke-width="2.2" />
+        <polygon points="33,49 35.4,54 40.8,54.6 36.8,58.2 37.9,63.5 33,60.7 28.1,63.5 29.2,58.2 25.2,54.6 30.6,54" fill="url(#splashStarGrad)" />
+        <rect x="52" y="59.5" width="13" height="4" rx="1" fill="#38bdf8" />
+        <rect x="54" y="55" width="11" height="4" rx="1" fill="#60a5fa" />
+        <rect x="68" y="50" width="4.5" height="13.5" rx="1" fill="#93c5fd" transform="rotate(-10 70 63)" />
+        <rect x="74" y="49.5" width="4.5" height="14" rx="1" fill="#2563eb" />
+        <rect x="23" y="70" width="4.2" height="15" rx="1" fill="#60a5fa" />
+        <rect x="28.5" y="70.5" width="4.2" height="14.5" rx="1" fill="#38bdf8" transform="rotate(-8 30 85)" />
+        <polygon points="46,71 46,84 58,77.5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.2" stroke-linejoin="round" />
+        <rect x="64" y="80" width="15" height="4" rx="1" fill="#38bdf8" />
+        <rect x="66" y="75.2" width="12" height="4" rx="1" fill="#60a5fa" />
       </svg>
-      <div class="text-2xl font-extrabold tracking-tight text-white">Nossa <span class="text-sky-400">Estante</span></div>
+    </div>
+    <div class="text-2xl sm:text-3xl font-black tracking-tight intro-title-anim">
+      <span class="text-white">Nossa</span>
+      <span class="bg-gradient-to-r from-[#38bdf8] to-blue-600 bg-clip-text text-transparent"> Estante</span>
     </div>
   </div>
 
-  <!-- Header -->
-  <header style="padding-top:env(safe-area-inset-top)" class="sticky top-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-b border-slate-800/80">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <svg class="w-9 h-9 shrink-0" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Nossa Estante">
-          <defs>
-            <linearGradient id="clapGradH" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stop-color="#38bdf8"/>
-              <stop offset="100%" stop-color="#2563eb"/>
-            </linearGradient>
-          </defs>
-          <g transform="rotate(-12 18 42)">
-            <rect x="18" y="24" width="84" height="16" rx="4" fill="url(#clapGradH)"/>
-            <path d="M32 24L24 40H36L44 24H32ZM56 24L48 40H60L68 24H56ZM80 24L72 40H84L92 24H80Z" fill="#fff"/>
-          </g>
-          <rect x="18" y="42" width="84" height="12" rx="3" fill="#1d4ed8"/>
-          <rect x="18" y="54" width="84" height="50" rx="8" fill="#0f172a" stroke="url(#clapGradH)" stroke-width="4"/>
-          <line x1="20" y1="79" x2="100" y2="79" stroke="#38bdf8" stroke-width="3"/>
-          <path d="M37 60L39.6 65.2L45.3 66L41.2 70L42.2 75.7L37 73L31.8 75.7L32.8 70L28.7 66L34.4 65.2L37 60Z" fill="#fbbf24"/>
-          <path d="M56 85L68 92L56 99V85Z" fill="#e0f2fe"/>
-        </svg>
-        <div class="truncate">
-          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">Nossa <span class="text-sky-400">Estante</span></h1>
-          <div class="flex items-center gap-1.5 mt-1">
-            <span id="roomBadge" class="text-[11px] font-medium text-slate-400">Sala 2325</span>
-            <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400" title="Sincronizando..."></span>
-          </div>
+  <!-- Notificação Toast -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 -translate-y-2 transition-all duration-200 max-w-[92vw]">
+    <div id="toastInner" class="px-4 py-2.5 rounded-2xl bg-[#111827]/95 text-white text-xs font-semibold shadow-xl border border-white/15 backdrop-blur-md whitespace-nowrap truncate"></div>
+  </div>
+
+  <!-- Cabeçalho -->
+  <header style="padding-top:env(safe-area-inset-top)" class="sticky top-0 z-40 bg-[#F2F5F9]/90 dark:bg-[#0b1120]/90 backdrop-blur-md border-b border-[#E2E8F0] dark:border-[#334155]">
+    <div class="max-w-5xl mx-auto px-3.5 sm:px-6 h-16 flex items-center justify-between gap-2 min-w-0">
+      <button type="button" onclick="window.switchTab('estante')" class="flex items-center gap-2.5 text-left group min-w-0">
+        <div class="w-9 h-9 rounded-xl overflow-hidden flex items-center justify-center shrink-0">
+          <svg viewBox="0 0 100 100" class="w-9 h-9" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <linearGradient id="hdrBodyGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#172554" />
+                <stop offset="100%" stop-color="#0b132b" />
+              </linearGradient>
+              <linearGradient id="hdrBorderGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" />
+                <stop offset="50%" stop-color="#2563eb" />
+                <stop offset="100%" stop-color="#60a5fa" />
+              </linearGradient>
+              <linearGradient id="hdrStarGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#fde047" />
+                <stop offset="100%" stop-color="#fbbf24" />
+              </linearGradient>
+            </defs>
+            <g transform="rotate(-11 18 34)">
+              <rect x="16" y="21" width="68" height="12" rx="3" fill="#2563eb" stroke="#38bdf8" stroke-width="1.5" />
+              <polygon points="24,21 34,21 29,33 19,33" fill="#f8fafc" />
+              <polygon points="44,21 54,21 49,33 39,33" fill="#f8fafc" />
+              <polygon points="64,21 74,21 69,33 59,33" fill="#f8fafc" />
+            </g>
+            <rect x="16" y="34" width="68" height="10" rx="2" fill="#1d4ed8" stroke="#38bdf8" stroke-width="1.5" />
+            <polygon points="28,34 38,34 33,44 23,44" fill="#f8fafc" />
+            <polygon points="48,34 58,34 53,44 43,44" fill="#f8fafc" />
+            <polygon points="68,34 78,34 73,44 63,44" fill="#f8fafc" />
+            <circle cx="21" cy="39" r="2" fill="#e0f2fe" />
+            <path d="M16 44 H84 V78 A10 10 0 0 1 74 88 H26 A10 10 0 0 1 16 78 Z" fill="url(#hdrBodyGrad)" stroke="url(#hdrBorderGrad)" stroke-width="2.6" />
+            <line x1="18" y1="65.5" x2="82" y2="65.5" stroke="#38bdf8" stroke-width="2.2" />
+            <polygon points="33,49 35.4,54 40.8,54.6 36.8,58.2 37.9,63.5 33,60.7 28.1,63.5 29.2,58.2 25.2,54.6 30.6,54" fill="url(#hdrStarGrad)" />
+            <rect x="52" y="59.5" width="13" height="4" rx="1" fill="#38bdf8" />
+            <rect x="54" y="55" width="11" height="4" rx="1" fill="#60a5fa" />
+            <rect x="68" y="50" width="4.5" height="13.5" rx="1" fill="#93c5fd" transform="rotate(-10 70 63)" />
+            <rect x="74" y="49.5" width="4.5" height="14" rx="1" fill="#2563eb" />
+            <rect x="23" y="70" width="4.2" height="15" rx="1" fill="#60a5fa" />
+            <rect x="28.5" y="70.5" width="4.2" height="14.5" rx="1" fill="#38bdf8" transform="rotate(-8 30 85)" />
+            <polygon points="46,71 46,84 58,77.5" fill="#e0f2fe" stroke="#38bdf8" stroke-width="1.2" stroke-linejoin="round" />
+            <rect x="64" y="80" width="15" height="4" rx="1" fill="#38bdf8" />
+            <rect x="66" y="75.2" width="12" height="4" rx="1" fill="#60a5fa" />
+          </svg>
         </div>
-      </div>
-
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="drawBtn" onclick="openRandomDraw()" title="Sortear título" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-slate-700/70">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/></svg>
-        </button>
-        <button onclick="openRoomModal()" title="Salas compartilhadas" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-slate-700/70">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        </button>
-        <button onclick="openCreatorModal()" title="Modo Criador" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700/70">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <!-- Fixed-width Segmented Toggle (no flicker / layout shift) -->
-    <div class="max-w-5xl mx-auto px-4 pb-3 flex items-center justify-between gap-2">
-      <div class="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800">
-        <button id="shelfSharedBtn" onclick="switchShelf('shared')" class="shelf-toggle-btn w-[136px] py-1.5 rounded-lg text-xs font-semibold text-center bg-sky-500 text-white">Compartilhada</button>
-        <button id="shelfPersonalBtn" onclick="switchShelf('personal')" class="shelf-toggle-btn w-[104px] py-1.5 rounded-lg text-xs font-semibold text-center text-slate-400">Pessoal</button>
-      </div>
-      <button onclick="openAddModal()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
-        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
-        Adicionar
+        <div class="leading-none select-none min-w-0">
+          <div class="text-[13px] font-extrabold tracking-tight text-[#14181F] dark:text-white">Nossa</div>
+          <div class="text-[14px] font-black tracking-tight text-blue-600 dark:text-[#38bdf8]">Estante</div>
+        </div>
       </button>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button
+          type="button"
+          id="headerRoomBadge"
+          onclick="window.openRoomsModal()"
+          title="Gerenciar salas"
+          class="flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-full bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] hover:border-blue-600/60 transition min-w-[96px] sm:min-w-[132px] max-w-[135px] sm:max-w-[190px]"
+        >
+          <span id="headerSyncDot" class="w-2 h-2 rounded-full bg-blue-600 shrink-0"></span>
+          <span id="headerRoomName" class="text-xs font-bold text-[#14181F] dark:text-white truncate">Nossa Sala</span>
+        </button>
+
+        <button
+          type="button"
+          id="headerDrawBtn"
+          onclick="window.openRandomModal(false)"
+          aria-label="Sortear título"
+          title="Sortear"
+          class="w-9 h-9 rounded-xl bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center shadow-sm active:scale-95 transition shrink-0"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="3.5"/>
+            <circle cx="8.5" cy="8.5" r="1" fill="currentColor"/>
+            <circle cx="15.5" cy="8.5" r="1" fill="currentColor"/>
+            <circle cx="12" cy="12" r="1" fill="currentColor"/>
+            <circle cx="8.5" cy="15.5" r="1" fill="currentColor"/>
+            <circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>
+          </svg>
+        </button>
+
+        <button
+          type="button"
+          onclick="window.switchTab('perfil')"
+          aria-label="Abrir perfil"
+          class="w-9 h-9 rounded-full overflow-hidden border-2 border-blue-600/50 flex items-center justify-center text-white text-xs font-extrabold shrink-0 active:scale-95 transition"
+          id="headerAvatarBtn"
+        ></button>
+      </div>
     </div>
   </header>
 
-  <button id="installBtn" onclick="installApp()" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-full bg-sky-500 text-white text-sm font-bold shadow-xl whitespace-nowrap">Instalar app</button>
+  <button id="installBtn" type="button" onclick="installApp()" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-full bg-blue-600 text-white text-sm font-bold shadow-xl whitespace-nowrap">Instalar app</button>
 
-  <!-- Main Content -->
-  <main class="max-w-5xl mx-auto px-4 pt-4 pb-28">
-    <!-- Pre-rendered Dual Grids -->
-    <section id="posterGridShared" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></section>
-    <section id="posterGridPersonal" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 hidden"></section>
+  <!-- Conteúdo Principal -->
+  <main class="max-w-5xl mx-auto px-3.5 sm:px-6 pt-4 pb-28 sm:pb-12 space-y-4">
 
-    <!-- Empty State -->
-    <div id="emptyState" class="hidden py-16 text-center flex flex-col items-center justify-center gap-3">
-      <div class="w-16 h-16 rounded-2xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center text-sky-400">
-        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>
+    <!-- Alternador de Estante (larguras fixas sem tremor) + Navegação Desktop -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="inline-flex p-1 rounded-2xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] self-start">
+        <button
+          type="button"
+          id="modeSharedBtn"
+          onclick="window.setShelfMode('shared')"
+          class="w-[136px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Compartilhada
+        </button>
+        <button
+          type="button"
+          id="modePersonalBtn"
+          onclick="window.setShelfMode('personal')"
+          class="w-[104px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap"
+        >
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          Pessoal
+        </button>
       </div>
-      <h2 class="text-lg font-bold text-white">Sua estante está vazia</h2>
-      <p class="text-sm text-slate-400 max-w-xs">Adicione filmes e séries para começar a montar sua coleção.</p>
-      <button onclick="openAddModal()" class="mt-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold">Adicionar título</button>
+
+      <nav class="hidden sm:flex items-center gap-1 p-1 rounded-2xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155]">
+        <button type="button" data-tab="estante" onclick="window.switchTab('estante')" class="desktop-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition">Estante</button>
+        <button type="button" data-tab="assistindo" onclick="window.switchTab('assistindo')" class="desktop-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition">Assistindo</button>
+        <button type="button" data-tab="quero_ver" onclick="window.switchTab('quero_ver')" class="desktop-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition">Quero Ver</button>
+        <button type="button" data-tab="perfil" onclick="window.switchTab('perfil')" class="desktop-tab px-3.5 py-1.5 rounded-xl text-xs font-bold transition">Perfil</button>
+      </nav>
     </div>
+
+    <!-- Banner de Resumo do Sorteio (apenas Compartilhada em Estante e Quero Ver) -->
+    <div id="liveDrawBanner" class="hidden">
+      <div class="rounded-2xl bg-blue-600/12 border border-blue-600/30 p-3.5 space-y-2.5">
+        <div class="flex items-start justify-between gap-3 min-w-0">
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            <img id="liveDrawBannerPoster" src="" alt="" class="w-10 h-14 rounded-xl object-cover shrink-0 border border-blue-600/25 hidden" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5">
+                <span class="w-2 h-2 rounded-full bg-[#38bdf8] animate-pulse shrink-0"></span>
+                <span id="liveDrawBannerMeta" class="text-[10px] font-extrabold uppercase tracking-wider text-blue-600 dark:text-[#38bdf8] truncate">Resumo do sorteio</span>
+              </div>
+              <p id="liveDrawBannerText" class="text-xs sm:text-sm font-extrabold text-[#14181F] dark:text-white break-words mt-0.5">
+                Sorteio ao vivo na sala
+              </p>
+              <p id="liveDrawBannerSub" class="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate"></p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onclick="window.dismissLiveDrawBanner()"
+            aria-label="Dispensar resumo do sorteio"
+            title="Ocultar neste dispositivo"
+            class="w-7 h-7 rounded-lg bg-[#14181F]/10 dark:bg-white/10 hover:bg-[#14181F]/20 dark:hover:bg-white/20 text-[#64748B] dark:text-[#CBD5E1] flex items-center justify-center active:scale-95 transition shrink-0"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="window.startWatchingFromBanner()" class="px-3 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold active:scale-95 transition whitespace-nowrap">
+            Começar a assistir
+          </button>
+          <button type="button" onclick="window.saveDrawnToWantToWatchFromBanner()" class="px-3 py-1.5 rounded-xl bg-white dark:bg-[#1e293b] hover:border-blue-600 text-[#14181F] dark:text-white border border-[#E2E8F0] dark:border-[#334155] text-[11px] font-extrabold active:scale-95 transition whitespace-nowrap">
+            Quero ver
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Seção do Catálogo -->
+    <section id="catalogSection" class="space-y-4">
+      <div class="flex items-center gap-2 min-w-0 w-full">
+        <div class="relative flex-1 min-w-0">
+          <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input
+            type="text"
+            id="searchInput"
+            oninput="window.renderGrid()"
+            placeholder="Filtrar na estante..."
+            class="w-full min-w-0 pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] text-sm text-[#14181F] dark:text-white placeholder-[#94A3B8] focus:outline-none focus:border-blue-600"
+          />
+        </div>
+        <button
+          type="button"
+          onclick="window.openAddModal()"
+          class="flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold active:scale-95 transition whitespace-nowrap shrink-0"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          Adicionar
+        </button>
+      </div>
+
+      <!-- Grids duplos pré-renderizados para evitar piscar/tremendeira na troca -->
+      <div id="posterGridShared" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
+      <div id="posterGridPersonal" class="hidden grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
+
+      <!-- Estado vazio acolhedor -->
+      <div id="emptyState" class="hidden py-16 px-4 text-center space-y-3 rounded-3xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155]">
+        <div class="w-12 h-12 rounded-2xl bg-blue-600/15 text-blue-600 dark:text-[#38bdf8] flex items-center justify-center mx-auto border border-blue-600/25">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="2"/>
+            <path d="M7 3v18"/>
+            <path d="M17 3v18"/>
+            <path d="M3 12h18"/>
+          </svg>
+        </div>
+        <p class="text-sm font-bold text-[#14181F] dark:text-white">Sua estante está vazia</p>
+        <p class="text-xs text-[#64748B] dark:text-[#94A3B8]">Toque em Adicionar título para buscar filmes e séries no TMDB e começar do zero.</p>
+        <button
+          type="button"
+          onclick="window.openAddModal()"
+          class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold active:scale-95 transition"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+          Adicionar título
+        </button>
+      </div>
+    </section>
+
+    <!-- Aviso de Fallback Local -->
+    <div id="bootFallbackNotice" class="hidden p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/35 text-xs text-amber-200">
+      Modo local ativo: o SDK do Firebase não carregou (sem internet ou bloqueio de rede). A estante continua funcionando neste aparelho.
+    </div>
+
+    <!-- Seção de Perfil -->
+    <section id="profileSection" class="hidden space-y-4">
+      <div class="p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] space-y-5">
+        <div class="flex items-center gap-4 min-w-0">
+          <div class="relative shrink-0">
+            <div id="profileAvatarPreview" class="w-16 h-16 rounded-full overflow-hidden flex items-center justify-center text-white text-xl font-black border-2 border-blue-600/40"></div>
+            <label class="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-blue-600 hover:bg-blue-500 text-white flex items-center justify-center cursor-pointer shadow transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              <input type="file" id="avatarUploadInput" accept="image/*" onchange="window.handleAvatarUpload(event)" class="hidden" />
+            </label>
+          </div>
+          <div class="flex-1 min-w-0">
+            <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1">Seu nome</label>
+            <input
+              type="text"
+              id="profileNameInput"
+              oninput="window.saveProfileName(this.value)"
+              placeholder="Seu nome"
+              class="w-full min-w-0 px-3.5 py-2 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-sm font-bold text-[#14181F] dark:text-white focus:outline-none focus:border-blue-600"
+            />
+            <p id="profileRoomSummary" class="text-[11px] text-[#64748B] dark:text-[#94A3B8] mt-1.5 break-words">Sala ativa</p>
+          </div>
+        </div>
+
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-2">Cor do avatar</p>
+          <div id="avatarSwatches" class="grid grid-cols-6 sm:grid-cols-12 gap-2"></div>
+        </div>
+
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-2">Aparência</p>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-theme="dark" onclick="window.setThemeMode('dark')" class="theme-btn py-2 rounded-xl text-xs font-bold border border-[#E2E8F0] dark:border-[#334155] transition">Escuro</button>
+            <button type="button" data-theme="light" onclick="window.setThemeMode('light')" class="theme-btn py-2 rounded-xl text-xs font-bold border border-[#E2E8F0] dark:border-[#334155] transition">Claro</button>
+            <button type="button" data-theme="system" onclick="window.setThemeMode('system')" class="theme-btn py-2 rounded-xl text-xs font-bold border border-[#E2E8F0] dark:border-[#334155] transition">Sistema</button>
+          </div>
+        </div>
+
+        <button type="button" onclick="window.openRoomsModal()" class="w-full flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] hover:border-blue-600/60 border border-[#E2E8F0] dark:border-[#334155] transition text-left min-w-0">
+          <div class="min-w-0 flex-1">
+            <p class="text-xs font-bold text-[#14181F] dark:text-white break-words">Gerenciar salas compartilhadas</p>
+            <p class="text-[11px] text-[#64748B] dark:text-[#94A3B8] break-words">Criar, alternar, renomear, excluir ou entrar por código</p>
+          </div>
+          <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+
+        <!-- Painel Modo Criador (PIN SHA-256) -->
+        <div id="creatorPanel" class="hidden space-y-3.5 pt-3 border-t border-[#E2E8F0] dark:border-[#334155]">
+          <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></span>
+              <p class="text-xs font-extrabold text-[#14181F] dark:text-white truncate">Modo Criador desbloqueado</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="window.openCreatorPinModal('change')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-[#64748B] dark:text-[#94A3B8] hover:text-blue-600 transition whitespace-nowrap">
+                Alterar PIN
+              </button>
+              <button type="button" onclick="window.lockCreatorMode()" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-rose-500/12 text-rose-500 border border-rose-500/25 hover:bg-rose-500/20 transition whitespace-nowrap">
+                Bloquear
+              </button>
+            </div>
+          </div>
+
+          <p class="text-[10px] leading-relaxed text-[#64748B] dark:text-[#94A3B8] break-words">
+            Aviso: em um arquivo HTML único, o PIN com hash SHA-256 protege contra acesso acidental neste aparelho. Para bloqueio real no servidor, use Firebase Auth + regras do Firestore.
+          </p>
+
+          <div class="p-3.5 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] space-y-1.5 min-w-0">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">Diagnóstico da sala & sincronia</p>
+            <p id="creatorDiagRoom" class="text-xs font-bold text-[#14181F] dark:text-white break-words"></p>
+            <p id="creatorDiagSync" class="text-[11px] text-[#64748B] dark:text-[#94A3B8] break-words"></p>
+            <p id="creatorDiagPartner" class="text-[11px] text-[#64748B] dark:text-[#94A3B8] break-words"></p>
+            <p id="creatorDiagCounts" class="text-[11px] text-[#64748B] dark:text-[#94A3B8] break-words"></p>
+            <p id="creatorDiagCovers" class="text-[11px] text-[#64748B] dark:text-[#94A3B8] break-words"></p>
+            <p id="creatorDiagError" class="text-[11px] font-semibold text-rose-400 break-all hidden"></p>
+          </div>
+
+          <button type="button" onclick="window.openFirebaseModal()" class="w-full flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] transition text-left min-w-0">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-[#14181F] dark:text-white break-words">Sincronização entre Celulares (Firebase)</p>
+              <p id="firebaseStatusText" class="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">nossa-estante-d47a6</p>
+            </div>
+            <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <button type="button" onclick="window.openSettingsModal()" class="w-full flex items-center justify-between gap-2 p-3.5 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] transition text-left min-w-0">
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-[#14181F] dark:text-white break-words">Chave API do TMDB</p>
+              <p id="tmdbStatusText" class="text-[11px] text-[#64748B] dark:text-[#94A3B8] truncate">Chave configurada — auto-capas ativas</p>
+            </div>
+            <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          </button>
+
+          <div id="tmdbRefreshRow">
+            <button type="button" id="refreshPostersBtn" onclick="window.fetchMissingPosters(true)" class="w-full py-2.5 px-4 rounded-2xl bg-blue-600/15 hover:bg-blue-600/25 border border-blue-600/30 text-blue-600 dark:text-[#38bdf8] text-xs font-extrabold transition">
+              <span id="refreshPostersText">Atualizar capas agora</span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+            <button type="button" onclick="window.exportShelfJson()" class="py-2.5 px-3 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] hover:border-blue-600 border border-[#E2E8F0] dark:border-[#334155] text-xs font-extrabold text-[#14181F] dark:text-white transition">
+              Exportar JSON
+            </button>
+            <label class="py-2.5 px-3 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] hover:border-blue-600 border border-[#E2E8F0] dark:border-[#334155] text-xs font-extrabold text-[#14181F] dark:text-white text-center cursor-pointer transition">
+              Importar JSON
+              <input type="file" id="importJsonInput" accept="application/json,.json" onchange="window.importShelfJson(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="window.resetActiveShelfToDefault()" class="py-2.5 px-3 rounded-xl bg-rose-500/12 hover:bg-rose-500/20 border border-rose-500/25 text-xs font-extrabold text-rose-500 transition">
+              Limpar estante
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-2 border-t border-[#E2E8F0] dark:border-[#334155] flex flex-wrap items-center justify-between gap-2 min-w-0">
+          <span id="creatorFooterHint" class="text-[10px] text-[#64748B] dark:text-[#94A3B8]">Ferramentas técnicas ocultas por padrão</span>
+          <button
+            type="button"
+            id="creatorModeToggleBtn"
+            onclick="window.handleCreatorToggleClick()"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-bold bg-[#F2F5F9] dark:bg-[#0b1120] text-[#64748B] dark:text-[#94A3B8] hover:text-blue-600 dark:hover:text-[#38bdf8] border border-[#E2E8F0] dark:border-[#334155] transition whitespace-nowrap shrink-0"
+          >
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span id="creatorModeToggleLabel">Modo criador</span>
+          </button>
+        </div>
+      </div>
+    </section>
   </main>
 
-  <!-- Taller Bottom Tab Bar -->
-  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-t border-slate-800/90 pb-safe">
-    <div class="max-w-5xl mx-auto grid grid-cols-4">
-      <button data-tab="estante" onclick="switchTab('estante')" class="tab-btn py-3.5 flex flex-col items-center justify-center text-sky-400">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-        <span class="text-xs font-semibold mt-1">Estante</span>
+  <!-- Navegação Inferior Mobile (maior e mais confortável) -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 dark:bg-[#111827]/95 backdrop-blur-md border-t border-[#E2E8F0] dark:border-[#334155] pb-[env(safe-area-inset-bottom)]">
+    <div class="grid grid-cols-4">
+      <button type="button" data-tab="estante" onclick="window.switchTab('estante')" class="mobile-tab flex flex-col items-center justify-center py-3.5 text-xs font-bold">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m2.6 12.08 8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9"/><path d="m2.6 17.08 8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9"/></svg>
+        <span class="mt-1">Estante</span>
       </button>
-      <button data-tab="quero" onclick="switchTab('quero')" class="tab-btn py-3.5 flex flex-col items-center justify-center text-slate-400">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-        <span class="text-xs font-semibold mt-1">Quero Ver</span>
+      <button type="button" data-tab="assistindo" onclick="window.switchTab('assistindo')" class="mobile-tab flex flex-col items-center justify-center py-3.5 text-xs font-bold">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/></svg>
+        <span class="mt-1">Assistindo</span>
       </button>
-      <button data-tab="assistindo" onclick="switchTab('assistindo')" class="tab-btn py-3.5 flex flex-col items-center justify-center text-slate-400">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-        <span class="text-xs font-semibold mt-1">Assistindo</span>
+      <button type="button" data-tab="quero_ver" onclick="window.switchTab('quero_ver')" class="mobile-tab flex flex-col items-center justify-center py-3.5 text-xs font-bold">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>
+        <span class="mt-1">Quero Ver</span>
       </button>
-      <button data-tab="concluido" onclick="switchTab('concluido')" class="tab-btn py-3.5 flex flex-col items-center justify-center text-slate-400">
-        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-        <span class="text-xs font-semibold mt-1">Concluído</span>
+      <button type="button" data-tab="perfil" onclick="window.switchTab('perfil')" class="mobile-tab flex flex-col items-center justify-center py-3.5 text-xs font-bold">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span class="mt-1">Perfil</span>
       </button>
     </div>
   </nav>
 
-  <!-- Add Modal -->
-  <div id="addModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-white">Adicionar título</h3>
-        <button onclick="closeAddModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
-      </div>
-      <div class="flex gap-2 mb-3">
-        <input id="searchInput" type="text" placeholder="Buscar filme ou série no TMDB..." class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-500" />
-        <button onclick="searchTMDB()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold">Buscar</button>
-        <button id="addModalDrawBtn" onclick="openRandomDraw()" title="Sortear" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+  <!-- Modal PIN do Modo Criador -->
+  <div id="creatorPinModalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-x-hidden overflow-y-auto" onclick="if(event.target===this)window.closeCreatorPinModal()">
+    <div class="w-full max-w-md mx-auto max-h-[88vh] overflow-y-auto overflow-x-hidden box-border p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] space-y-3.5 my-auto min-w-0">
+      <div class="flex items-center justify-between gap-2 min-w-0 w-full">
+        <h2 id="creatorPinModalTitle" class="text-base font-black min-w-0 break-words">PIN do Modo Criador</h2>
+        <button type="button" onclick="window.closeCreatorPinModal()" class="w-8 h-8 rounded-full bg-[#F2F5F9] dark:bg-[#0b1120] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
-      <div id="searchHistory" class="flex flex-wrap gap-1.5 mb-3"></div>
-      <div id="searchResults" class="space-y-2"></div>
+      <p id="creatorPinModalDesc" class="text-xs text-[#64748B] dark:text-[#94A3B8] break-words">Digite seu PIN de 4 a 8 dígitos.</p>
+      <div id="creatorPinCurrentWrap" class="hidden space-y-1 min-w-0">
+        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">PIN atual</label>
+        <input id="creatorPinCurrentInput" type="password" inputmode="numeric" maxlength="8" placeholder="••••" class="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-sm tracking-widest focus:outline-none focus:border-blue-600" />
+      </div>
+      <div class="space-y-1 min-w-0">
+        <label id="creatorPinPrimaryLabel" class="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">PIN</label>
+        <input id="creatorPinInput" type="password" inputmode="numeric" maxlength="8" placeholder="4 a 8 dígitos" class="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-sm tracking-widest focus:outline-none focus:border-blue-600" />
+      </div>
+      <div id="creatorPinConfirmWrap" class="hidden space-y-1 min-w-0">
+        <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">Confirmar PIN</label>
+        <input id="creatorPinConfirmInput" type="password" inputmode="numeric" maxlength="8" placeholder="Repita o PIN" class="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-sm tracking-widest focus:outline-none focus:border-blue-600" />
+      </div>
+      <p id="creatorPinError" class="hidden text-xs font-bold text-rose-500 break-words"></p>
+      <button type="button" id="creatorPinSubmitBtn" onclick="window.submitCreatorPin()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold active:scale-95 transition">
+        Confirmar
+      </button>
     </div>
   </div>
 
-  <!-- Details Modal -->
-  <div id="detailsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div id="detailsBody" class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto"></div>
+  <!-- Modal Adicionar Título (com botão de dado ao lado de Buscar) -->
+  <div id="addModalBackdrop" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-x-hidden overflow-y-auto" onclick="if(event.target===this)window.closeAddModal()">
+    <div class="w-full max-w-md mx-auto max-h-[88vh] overflow-y-auto overflow-x-hidden box-border p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] space-y-4 my-auto min-w-0">
+      <div class="flex items-center justify-between gap-2 min-w-0 w-full">
+        <h2 class="text-base font-black min-w-0 break-words">Adicionar título</h2>
+        <button type="button" onclick="window.closeAddModal()" class="w-8 h-8 rounded-full bg-[#F2F5F9] dark:bg-[#0b1120] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <div class="flex items-center gap-2 min-w-0 w-full">
+        <input id="tmdbQueryInput" type="text" placeholder="Buscar filme ou série no TMDB..." class="min-w-0 flex-1 w-full px-3.5 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-sm focus:outline-none focus:border-blue-600" onkeydown="if(event.key==='Enter')window.searchTMDB()" />
+        <button type="button" onclick="window.searchTMDB()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold whitespace-nowrap shrink-0">Buscar</button>
+        <button
+          type="button"
+          id="addModalDrawBtn"
+          onclick="window.drawFromAddModal()"
+          aria-label="Sortear filme ou série"
+          title="Sortear"
+          class="w-10 h-10 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 border border-blue-600/30 text-blue-600 dark:text-[#38bdf8] flex items-center justify-center active:scale-95 transition shrink-0"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="18" x="3" y="3" rx="3.5"/>
+            <circle cx="8.5" cy="8.5" r="1" fill="currentColor"/>
+            <circle cx="15.5" cy="8.5" r="1" fill="currentColor"/>
+            <circle cx="12" cy="12" r="1" fill="currentColor"/>
+            <circle cx="8.5" cy="15.5" r="1" fill="currentColor"/>
+            <circle cx="15.5" cy="15.5" r="1" fill="currentColor"/>
+          </svg>
+        </button>
+      </div>
+      <div id="tmdbResults" class="space-y-2 min-w-0"></div>
+    </div>
   </div>
 
-  <!-- Rooms Modal (with 2-step deletion) -->
-  <div id="roomModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-5">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="text-lg font-bold text-white">Salas compartilhadas</h3>
-        <button onclick="closeRoomModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+  <!-- Modal Detalhes -->
+  <div id="detailModalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-x-hidden overflow-y-auto" onclick="if(event.target===this)window.closeDetailModal()">
+    <div id="detailModalContent" class="w-full max-w-md mx-auto max-h-[88vh] overflow-y-auto overflow-x-hidden box-border p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] space-y-4 my-auto min-w-0"></div>
+  </div>
+
+  <!-- Modal Sorteio -->
+  <div id="randomModalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-x-hidden overflow-y-auto" onclick="if(event.target===this)window.closeRandomModal()">
+    <div class="w-full max-w-md mx-auto max-h-[88vh] overflow-y-auto overflow-x-hidden box-border p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] space-y-4 my-auto min-w-0">
+      <div class="flex items-center justify-between gap-2 min-w-0 w-full">
+        <h2 class="text-base font-black min-w-0 break-words">Sortear</h2>
+        <button type="button" onclick="window.closeRandomModal()" class="w-8 h-8 rounded-full bg-[#F2F5F9] dark:bg-[#0b1120] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
-      <p class="text-xs text-slate-400 mb-3">Sala atual: <strong id="currentRoomText" class="text-sky-400">2325</strong></p>
-      <div class="flex gap-2 mb-5">
-        <input id="roomCodeInput" type="text" placeholder="Código da sala (ex: 2325)" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-        <button onclick="joinRoom()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold">Entrar</button>
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120]">
+        <button type="button" id="drawSourceWatchlist" onclick="window.setDrawSource('watchlist')" class="py-2 px-2 rounded-xl text-xs font-extrabold transition">Da lista Quero Ver</button>
+        <button type="button" id="drawSourceTmdb" onclick="window.setDrawSource('tmdb')" class="py-2 px-2 rounded-xl text-xs font-extrabold transition">Descobrir no TMDB</button>
       </div>
-      <div class="border-t border-slate-800 pt-4">
-        <p class="text-xs font-semibold text-rose-400 mb-2">Excluir sala compartilhada</p>
-        <p class="text-[11px] text-slate-400 mb-2">Digite o código da sala atual para confirmar a exclusão permanente no servidor e no dispositivo.</p>
-        <div class="flex gap-2">
-          <input id="deleteRoomConfirmInput" type="text" placeholder="Confirmar código" class="flex-1 bg-slate-800 border border-rose-500/40 rounded-xl px-3 py-2 text-sm text-white" />
-          <button onclick="deleteCurrentRoom()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Excluir</button>
-        </div>
+      <div id="randomResultCard" class="rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] p-4 min-h-[160px] flex items-center justify-center text-center min-w-0"></div>
+      <div class="flex flex-wrap gap-2 min-w-0">
+        <button type="button" id="drawActionBtn" onclick="window.runRandomDraw()" class="flex-1 min-w-[130px] py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold active:scale-95 transition">Sortear agora</button>
+        <button type="button" id="drawStartWatchingBtn" onclick="window.startWatchingDrawn()" class="hidden px-4 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold active:scale-95 transition whitespace-nowrap shrink-0">Começar a assistir</button>
+        <button type="button" id="drawWantToWatchBtn" onclick="window.saveDrawnToWantToWatch()" class="hidden px-4 py-3 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] hover:border-blue-600 border border-[#E2E8F0] dark:border-[#334155] text-[#14181F] dark:text-white text-xs font-extrabold active:scale-95 transition whitespace-nowrap shrink-0">Quero ver</button>
       </div>
     </div>
   </div>
 
-  <!-- Random Draw Modal -->
-  <div id="drawModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div id="drawBody" class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center"></div>
-  </div>
-
-  <!-- Creator Mode Modal (SHA-256 PIN) -->
-  <div id="creatorModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-5">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="text-lg font-bold text-white">Modo Criador</h3>
-        <button onclick="closeCreatorModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+  <!-- Modal Salas (com exclusão em 2 etapas) -->
+  <div id="roomsModalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-x-hidden overflow-y-auto" onclick="if(event.target===this)window.closeRoomsModal()">
+    <div class="w-full max-w-md mx-auto max-h-[88vh] overflow-y-auto overflow-x-hidden box-border p-4 sm:p-5 rounded-3xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] space-y-4 my-auto min-w-0">
+      <div class="flex items-center justify-between gap-2 min-w-0 w-full">
+        <h2 class="text-base font-black min-w-0 break-words">Salas compartilhadas</h2>
+        <button type="button" onclick="window.closeRoomsModal()" class="w-8 h-8 rounded-full bg-[#F2F5F9] dark:bg-[#0b1120] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
-      <div id="creatorPinView">
-        <p class="text-xs text-slate-400 mb-3">Digite o PIN de criador para acessar ferramentas de manutenção.</p>
-        <div class="flex gap-2">
-          <input id="creatorPinInput" type="password" placeholder="PIN" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-          <button onclick="verifyCreatorPin()" class="px-4 py-2 rounded-xl bg-sky-500 text-white text-sm font-bold">Entrar</button>
+      <div id="roomsList" class="space-y-2 min-w-0"></div>
+      <div id="deleteRoomConfirmBox" class="hidden p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-2.5 min-w-0">
+        <div class="space-y-1 min-w-0">
+          <p class="text-xs font-black text-rose-500">Excluir sala compartilhada</p>
+          <p id="deleteRoomConfirmDesc" class="text-[11px] text-[#64748B] dark:text-[#94A3B8] break-words overflow-wrap-anywhere">
+            Isso removerá os itens sincronizados e o sorteio da sala no Firestore e apagará os dados locais desta sala.
+          </p>
+        </div>
+        <div class="space-y-1 min-w-0">
+          <label for="deleteRoomConfirmInput" class="block text-[10px] font-extrabold uppercase tracking-wider text-rose-500">
+            Digite o código da sala para confirmar
+          </label>
+          <input
+            id="deleteRoomConfirmInput"
+            type="text"
+            oninput="window.syncDeleteRoomConfirmButton()"
+            placeholder="Código da sala"
+            class="w-full min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-[#0b1120] border border-rose-500/40 text-xs font-bold uppercase focus:outline-none focus:border-rose-500"
+          />
+        </div>
+        <div class="flex flex-wrap items-center gap-2 min-w-0 w-full">
+          <button type="button" onclick="window.cancelDeleteRoom()" class="flex-1 min-w-0 py-2 rounded-xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] text-xs font-bold">
+            Cancelar
+          </button>
+          <button
+            type="button"
+            id="confirmDeleteRoomBtn"
+            disabled
+            onclick="window.confirmDeleteRoom()"
+            class="flex-1 min-w-0 py-2 rounded-xl bg-rose-600 disabled:opacity-40 text-white text-xs font-extrabold transition"
+          >
+            Excluir agora
+          </button>
         </div>
       </div>
-      <div id="creatorPanel" class="hidden space-y-2">
-        <button onclick="exportBackup()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-white">Exportar backup JSON</button>
-        <button onclick="clearCurrentShelf()" class="w-full py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-sm font-semibold text-rose-300">Limpar estante atual</button>
+      <div class="pt-3 border-t border-[#E2E8F0] dark:border-[#334155] space-y-2 min-w-0">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">Criar nova sala</p>
+        <div class="flex items-center gap-2 min-w-0 w-full">
+          <input id="newRoomNameInput" type="text" placeholder="Nome da sala" class="flex-1 min-w-0 w-full px-3.5 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-sm focus:outline-none focus:border-blue-600" />
+          <button type="button" onclick="window.createNewRoom()" class="shrink-0 whitespace-nowrap px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold">Criar</button>
+        </div>
       </div>
+      <div class="pt-3 border-t border-[#E2E8F0] dark:border-[#334155] space-y-2 min-w-0">
+        <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">Entrar por código</p>
+        <input id="joinRoomCodeInput" type="text" placeholder="Digite o código da sala" class="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-sm uppercase focus:outline-none focus:border-blue-600" />
+        <button type="button" onclick="window.joinRoomByCode()" class="w-full min-w-0 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] hover:border-blue-600 border border-[#E2E8F0] dark:border-[#334155] text-[#14181F] dark:text-white text-xs font-extrabold active:scale-95 transition">
+          Entrar na sala
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Firebase -->
+  <div id="firebaseModalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-x-hidden overflow-y-auto" onclick="if(event.target===this)window.closeFirebaseModal()">
+    <div class="w-full max-w-md mx-auto max-h-[88dvh] overflow-y-auto overflow-x-hidden box-border px-4 sm:px-5 py-5 rounded-3xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] space-y-3 my-auto">
+      <div class="flex items-center justify-between gap-2 min-w-0 w-full">
+        <h2 class="text-base font-black min-w-0 break-words">Firebase / Firestore</h2>
+        <button type="button" onclick="window.closeFirebaseModal()" class="w-8 h-8 rounded-full bg-[#F2F5F9] dark:bg-[#0b1120] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <textarea id="firebaseConfigInput" rows="6" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}' class="w-full min-w-0 p-3 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-xs font-mono"></textarea>
+      <div class="flex items-center gap-2 min-w-0 w-full">
+        <button type="button" onclick="window.saveFirebaseConfig()" class="flex-1 min-w-0 py-2.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold">Conectar</button>
+        <button type="button" onclick="window.clearFirebaseConfig()" class="px-4 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] text-xs font-bold shrink-0 whitespace-nowrap">Desconectar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal TMDB -->
+  <div id="settingsModalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-x-hidden overflow-y-auto" onclick="if(event.target===this)window.closeSettingsModal()">
+    <div class="w-full max-w-md mx-auto max-h-[88dvh] overflow-y-auto overflow-x-hidden box-border px-4 sm:px-5 py-5 rounded-3xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] space-y-3 my-auto">
+      <div class="flex items-center justify-between gap-2 min-w-0 w-full">
+        <h2 class="text-base font-black min-w-0 break-words">Chave API do TMDB</h2>
+        <button type="button" onclick="window.closeSettingsModal()" class="w-8 h-8 rounded-full bg-[#F2F5F9] dark:bg-[#0b1120] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <input id="tmdbKeyInput" type="text" placeholder="API Key (v3) ou Bearer Token (v4)" class="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-sm" />
+      <button type="button" onclick="window.saveTmdbKey()" class="w-full py-2.5 rounded-xl bg-blue-600 text-white text-xs font-extrabold">Salvar chave</button>
+    </div>
+  </div>
+
+  <!-- Modal Renomear Sala -->
+  <div id="renameRoomModalBackdrop" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5 overflow-x-hidden overflow-y-auto" onclick="if(event.target===this)window.closeRenameRoomModal()">
+    <div class="w-full max-w-md mx-auto max-h-[88dvh] overflow-y-auto overflow-x-hidden box-border px-4 sm:px-5 py-5 rounded-3xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] space-y-3 my-auto">
+      <div class="flex items-center justify-between gap-2 min-w-0 w-full">
+        <h2 class="text-base font-black min-w-0 break-words">Renomear sala</h2>
+        <button type="button" onclick="window.closeRenameRoomModal()" class="w-8 h-8 rounded-full bg-[#F2F5F9] dark:bg-[#0b1120] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+      <input id="renameRoomInput" type="text" placeholder="Novo nome da sala" class="w-full min-w-0 px-3.5 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-sm focus:outline-none focus:border-blue-600" />
+      <button type="button" onclick="window.confirmRenameRoom()" class="w-full py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold">Salvar nome</button>
     </div>
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, setDoc, deleteDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
-    const TMDB_KEY = "6f6cd93f5427aed1308e86f7de0efd76";
-    const DEFAULT_ITEMS = []; // Strictly empty initial state
-    const CREATOR_PIN_SHA256 = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"; // "1234"
-
-    const firebaseConfig = {
-      projectId: "nossa-estante-d47a6",
-      appId: "1:000000000000:web:nossaestante"
+    const DEFAULT_FIREBASE_CONFIG = {
+      apiKey: 'AIzaSyA_E_sJLXVq6jM81S9W1pF9rWURej92opw',
+      authDomain: 'nossa-estante-d47a6.firebaseapp.com',
+      projectId: 'nossa-estante-d47a6',
+      storageBucket: 'nossa-estante-d47a6.firebasestorage.app',
+      messagingSenderId: '1098995987766',
+      appId: '1:1098995987766:web:bfe121899c2d68dd2c6f97'
     };
 
-    let db = null;
-    try {
-      const app = initializeApp(firebaseConfig);
-      db = getFirestore(app);
-    } catch (e) {
-      console.warn("Firebase offline fallback:", e);
-    }
+    const DEFAULT_TMDB_API_KEY = '6f6cd93f5427aed1308e86f7de0efd76';
+    const DEFAULT_ROOM_CODE = '2325';
 
-    // One-time migration to clear legacy seeded examples
-    if (!localStorage.getItem("nossa_estante_cleared_v1")) {
-      localStorage.removeItem("nossa_estante_shared");
-      localStorage.removeItem("nossa_estante_personal");
-      localStorage.setItem("nossa_estante_cleared_v1", "1");
-    }
-
-    let state = {
-      shelf: "shared",
-      tab: "estante",
-      roomCode: localStorage.getItem("nossa_estante_room") || "2325",
-      sharedItems: JSON.parse(localStorage.getItem("nossa_estante_shared") || "[]"),
-      personalItems: JSON.parse(localStorage.getItem("nossa_estante_personal") || "[]")
+    const KEYS = {
+      THEME: 'nossa_estante_theme',
+      USER_ID: 'nossa_estante_user_id',
+      USER_NAME: 'nossa_estante_user_name',
+      AVATAR_COLOR: 'nossa_estante_avatar_color',
+      AVATAR_PHOTO: 'nossa_estante_avatar_photo',
+      TMDB: 'nossa_estante_tmdb_key',
+      POSTER_CACHE: 'nossa_estante_poster_cache_v1',
+      FIREBASE_CFG: 'nossa_estante_firebase_cfg',
+      FIREBASE_DISABLED: 'nossa_estante_firebase_disabled',
+      ACTIVE_ROOM: 'nossa_estante_active_room',
+      ROOMS: 'nossa_estante_rooms_list',
+      SHELF_MODE: 'nossa_estante_shelf_mode',
+      ITEMS_PREFIX: 'nossa_estante_items_',
+      PERSONAL_ITEMS: 'nossa_estante_personal_items',
+      CREATOR_PIN_HASH: 'nossa_estante_creator_pin_hash',
+      DISMISSED_DRAW: 'nossa_estante_dismissed_draw_',
+      SEARCH_HISTORY_SHARED: 'nossa_estante_search_history_shared',
+      SEARCH_HISTORY_PERSONAL: 'nossa_estante_search_history_personal',
+      ZERO_SEED_MIGRATED: 'nossa_estante_cleared_v1'
     };
 
-    let unsubRoom = null;
+    const AVATAR_COLORS = [
+      '#2563eb', '#0EA5E9', '#10B981', '#fbbf24', '#EF4444', '#8B5CF6',
+      '#EC4899', '#14B8A6', '#6366F1', '#F97316', '#84CC16', '#64748B'
+    ];
 
-    window.dismissSplash = () => {
-      const el = document.getElementById("splashScreen");
-      if (el) el.classList.add("hide");
-    };
-    setTimeout(window.dismissSplash, 1150);
+    // Estado inicial completamente vazio (sem filmes/séries de exemplo)
+    const DEFAULT_ITEMS = [];
 
-    function setSyncDot(color) {
-      const dot = document.getElementById("syncDot");
-      if (!dot) return;
-      dot.className = "w-1.5 h-1.5 rounded-full " + (color === "green" ? "bg-emerald-400" : color === "red" ? "bg-rose-400" : "bg-amber-400");
+    let fbDb = null;
+    let fbAppId = 'nossa-estante-d47a6';
+    let fbAuthUid = '';
+    let fbUnsubRoom = null;
+    let fbUnsubDraw = null;
+    let fbLastError = '';
+    let profileSyncTimer = null;
+
+    let isHydratingPosters = false;
+    let queuedHydrationForce = false;
+    let hydrationTimer = null;
+    let lastHydrationStatus = 'Pronto';
+    const failedPosterQueries = new Map();
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const inner = document.getElementById('toastInner');
+      if (!toast || !inner) return;
+      inner.textContent = msg;
+      toast.classList.remove('opacity-0', '-translate-y-2');
+      toast.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', '-translate-y-2');
+      }, 2400);
     }
 
-    function saveLocal() {
-      localStorage.setItem("nossa_estante_shared", JSON.stringify(state.sharedItems));
-      localStorage.setItem("nossa_estante_personal", JSON.stringify(state.personalItems));
-      localStorage.setItem("nossa_estante_room", state.roomCode);
+    function safeGet(key, fallback = '') {
+      try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
+    }
+    function safeSet(key, value) {
+      try { localStorage.setItem(key, value); } catch {}
     }
 
-    async function pushSharedToFirestore() {
-      if (!db) return;
+    // Migração única para limpar exemplos antigos mantendo itens adicionados manualmente
+    function purgeLegacySeededExamplesOnce() {
+      if (safeGet(KEYS.ZERO_SEED_MIGRATED, '') === '1') return;
+      const legacyIds = new Set([
+        'dune-2', 'interstellar', 'severance', 'dark-shadows',
+        'blade-runner-2049', 'arrival', 'the-bear', 'past-lives'
+      ]);
+      const legacyTitles = new Set([
+        'duna: parte 2', 'interestelar', 'severance', 'dark shadows',
+        'blade runner 2049', 'a chegada', 'the bear', 'vidas passadas'
+      ]);
+      const isLegacySeedList = (list) => {
+        if (!Array.isArray(list) || !list.length) return false;
+        return list.every(it => {
+          if (!it || typeof it !== 'object') return false;
+          const idMatch = legacyIds.has(String(it.id || '').toLowerCase());
+          const titleMatch = legacyTitles.has(String(it.title || '').toLowerCase().trim());
+          const noUserActivity = !(it.comments && it.comments.length) && !Number(it.ratingMe || 0) && !Number(it.ratingPartner || 0);
+          return (idMatch || titleMatch) && noUserActivity;
+        });
+      };
       try {
-        await setDoc(doc(db, "rooms", state.roomCode), { items: state.sharedItems, updatedAt: Date.now() }, { merge: true });
-        setSyncDot("green");
-      } catch (e) {
-        setSyncDot("red");
-      }
-    }
-
-    function subscribeRoom() {
-      document.getElementById("roomBadge").textContent = "Sala " + state.roomCode;
-      document.getElementById("currentRoomText").textContent = state.roomCode;
-      if (!db) { setSyncDot("amber"); return; }
-      if (unsubRoom) unsubRoom();
-      unsubRoom = onSnapshot(doc(db, "rooms", state.roomCode), (snap) => {
-        setSyncDot("green");
-        if (snap.exists() && Array.isArray(snap.data().items)) {
-          state.sharedItems = snap.data().items;
-          saveLocal();
-          renderAll();
+        const personalRaw = safeGet(KEYS.PERSONAL_ITEMS, '');
+        if (personalRaw) {
+          const parsed = JSON.parse(personalRaw);
+          if (isLegacySeedList(parsed)) {
+            safeSet(KEYS.PERSONAL_ITEMS, JSON.stringify([]));
+          }
         }
-      }, () => setSyncDot("red"));
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k || !k.startsWith(KEYS.ITEMS_PREFIX)) continue;
+          const parsed = JSON.parse(safeGet(k, '[]'));
+          if (isLegacySeedList(parsed)) {
+            safeSet(k, JSON.stringify([]));
+          }
+        }
+      } catch {}
+      safeSet(KEYS.ZERO_SEED_MIGRATED, '1');
     }
 
-    function getHistoryKey() {
-      return state.shelf === "shared" ? "nossa_estante_search_history_shared" : "nossa_estante_search_history_personal";
-    }
-
-    function renderSearchHistory() {
-      const container = document.getElementById("searchHistory");
-      const list = JSON.parse(localStorage.getItem(getHistoryKey()) || "[]");
-      container.innerHTML = list.map(q =>
-        `<button onclick="document.getElementById('searchInput').value='${q.replace(/'/g, "\\'")}'; searchTMDB()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs hover:bg-slate-700">${q}</button>`
-      ).join("");
-    }
-
-    function saveSearchTerm(q) {
-      const key = getHistoryKey();
-      let list = JSON.parse(localStorage.getItem(key) || "[]").filter(x => x.toLowerCase() !== q.toLowerCase());
-      list.unshift(q);
-      localStorage.setItem(key, JSON.stringify(list.slice(0, 6)));
-      renderSearchHistory();
-    }
-
-    function statusLabel(s) {
-      return s === "concluido" ? "Concluído" : s === "assistindo" ? "Assistindo" : "Quero Ver";
-    }
-
-    function formatItemsForTab(items) {
-      let filtered = items.slice();
-      if (state.tab === "estante") {
-        // Concluído first on Estante tab
-        filtered.sort((a, b) => (a.status === "concluido" ? -1 : 1) - (b.status === "concluido" ? -1 : 1));
-      } else {
-        filtered = filtered.filter(i => i.status === state.tab);
-      }
-      return filtered;
-    }
-
-    function buildCardHTML(item) {
-      const poster = item.poster || "https://via.placeholder.com/300x450/0f172a/38bdf8?text=Sem+Capa";
-      const showBadge = !(state.tab === "estante" && item.status === "quero") && item.status !== "concluido";
-      const showRating = item.status === "concluido" && item.rating;
-      return `
-        <article onclick="openDetails('${item.id}')" class="group cursor-pointer rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-sky-500/60 flex flex-col">
-          <div class="relative aspect-[2/3] bg-slate-800 overflow-hidden">
-            <img src="${poster}" alt="${item.title}" decoding="sync" class="w-full h-full object-cover" />
-            ${showBadge ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-950/85 text-sky-300 border border-slate-700">${statusLabel(item.status)}</span>` : ""}
-            ${showRating ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/95 text-slate-950">★ ${item.rating}</span>` : ""}
-          </div>
-          <div class="p-2.5">
-            <h3 class="text-xs font-bold text-white truncate">${item.title}</h3>
-            <p class="text-[11px] text-slate-400 mt-0.5">${item.year || ""} ${item.type === "tv" ? "• Série" : "• Filme"}</p>
-          </div>
-        </article>`;
-    }
-
-    function renderGrid(elId, items) {
-      const el = document.getElementById(elId);
-      const list = formatItemsForTab(items);
-      el.innerHTML = list.map(buildCardHTML).join("");
-      return list.length;
-    }
-
-    function renderAll() {
-      const cShared = renderGrid("posterGridShared", state.sharedItems);
-      const cPersonal = renderGrid("posterGridPersonal", state.personalItems);
-      const isShared = state.shelf === "shared";
-      document.getElementById("posterGridShared").classList.toggle("hidden", !isShared);
-      document.getElementById("posterGridPersonal").classList.toggle("hidden", isShared);
-      document.getElementById("emptyState").classList.toggle("hidden", (isShared ? cShared : cPersonal) > 0);
-    }
-
-    window.switchShelf = (shelf) => {
-      state.shelf = shelf;
-      const isShared = shelf === "shared";
-      document.getElementById("shelfSharedBtn").className = "shelf-toggle-btn w-[136px] py-1.5 rounded-lg text-xs font-semibold text-center " + (isShared ? "bg-sky-500 text-white" : "text-slate-400");
-      document.getElementById("shelfPersonalBtn").className = "shelf-toggle-btn w-[104px] py-1.5 rounded-lg text-xs font-semibold text-center " + (!isShared ? "bg-sky-500 text-white" : "text-slate-400");
-      renderAll();
-    };
-
-    window.switchTab = (tab) => {
-      state.tab = tab;
-      document.querySelectorAll(".tab-btn").forEach(btn => {
-        btn.classList.toggle("text-sky-400", btn.dataset.tab === tab);
-        btn.classList.toggle("text-slate-400", btn.dataset.tab !== tab);
+    function applyTheme(mode) {
+      const root = document.documentElement;
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = mode === 'dark' || (mode === 'system' && prefersDark);
+      root.classList.toggle('dark', isDark);
+      document.querySelectorAll('.theme-btn').forEach(btn => {
+        const active = btn.dataset.theme === mode;
+        btn.classList.toggle('bg-blue-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-blue-600', active);
       });
-      renderAll();
+    }
+
+    window.setThemeMode = function (mode) {
+      safeSet(KEYS.THEME, mode);
+      applyTheme(mode);
     };
 
-    window.openAddModal = () => {
-      renderSearchHistory();
-      document.getElementById("addModal").classList.remove("hidden");
-    };
-    window.closeAddModal = () => document.getElementById("addModal").classList.add("hidden");
+    function getEffectiveTmdbKey() {
+      const saved = safeGet(KEYS.TMDB, '').trim();
+      return saved || DEFAULT_TMDB_API_KEY;
+    }
 
-    window.searchTMDB = async () => {
-      const q = document.getElementById("searchInput").value.trim();
-      if (!q) return;
-      saveSearchTerm(q);
-      const resBox = document.getElementById("searchResults");
-      resBox.innerHTML = `<p class="text-xs text-slate-400">Buscando...</p>`;
+    function escapeHtml(str = '') {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function getEffectiveFirebaseConfig() {
+      if (safeGet(KEYS.FIREBASE_DISABLED, '') === '1') return null;
+      const saved = safeGet(KEYS.FIREBASE_CFG, '').trim();
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+        } catch {}
+      }
+      return DEFAULT_FIREBASE_CONFIG;
+    }
+
+    function formatCompletionDatePtBr(item) {
+      if (!item || item.status !== 'completed') return '';
+      if (item.completedDate && String(item.completedDate).trim()) {
+        return String(item.completedDate).trim();
+      }
+      const tsRaw = item.completedAt || item.updatedAt;
+      if (tsRaw) {
+        const ms = Number(tsRaw) > 1e12 ? Number(tsRaw) : Number(tsRaw) * 1000;
+        const d = new Date(ms);
+        if (!Number.isNaN(d.getTime())) {
+          return d.toLocaleDateString('pt-BR');
+        }
+      }
+      return '';
+    }
+
+    function ensureCompletionMetadata(item, nowSec = Math.floor(Date.now() / 1000)) {
+      if (item.status === 'completed') {
+        if (!item.completedAt) item.completedAt = nowSec;
+        if (!item.completedDate) {
+          const ms = Number(item.completedAt) > 1e12 ? Number(item.completedAt) : Number(item.completedAt) * 1000;
+          item.completedDate = new Date(ms).toLocaleDateString('pt-BR');
+        }
+      }
+    }
+
+    let posterCache = (() => {
       try {
-        const resp = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_KEY}&language=pt-BR&query=${encodeURIComponent(q)}`);
-        const data = await resp.json();
-        const results = (data.results || []).filter(r => r.media_type === "movie" || r.media_type === "tv").slice(0, 8);
-        if (!results.length) { resBox.innerHTML = `<p class="text-xs text-slate-400">Nenhum resultado encontrado.</p>`; return; }
-        resBox.innerHTML = results.map(r => {
-          const title = (r.title || r.name || "").replace(/'/g, "\\'");
-          const year = (r.release_date || r.first_air_date || "").slice(0, 4);
-          const poster = r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : "";
-          return `
-            <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-800/80 border border-slate-700/60">
-              <img src="${poster || 'https://via.placeholder.com/60x90/0f172a/38bdf8?text=?'}" class="w-11 h-16 rounded-lg object-cover bg-slate-700" />
-              <div class="flex-1 min-w-0">
-                <p class="text-xs font-bold text-white truncate">${r.title || r.name}</p>
-                <p class="text-[11px] text-slate-400">${year} • ${r.media_type === "tv" ? "Série" : "Filme"}</p>
-              </div>
-              <button onclick="addTitle('${r.id}','${title}','${year}','${r.media_type}','${poster}')" class="px-3 py-1.5 rounded-lg bg-sky-500 text-white text-xs font-bold">Adicionar</button>
-            </div>`;
-        }).join("");
-      } catch (e) {
-        resBox.innerHTML = `<p class="text-xs text-rose-400">Erro ao consultar o TMDB.</p>`;
+        const parsed = JSON.parse(safeGet(KEYS.POSTER_CACHE, '{}'));
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
       }
-    };
+    })();
 
-    window.addTitle = (id, title, year, type, poster) => {
-      const list = state.shelf === "shared" ? state.sharedItems : state.personalItems;
-      const item = { id: String(Date.now()), tmdbId: id, title, year, type, poster, status: "quero", rating: "", completedAt: "" };
-      list.unshift(item);
-      saveLocal();
-      if (state.shelf === "shared") pushSharedToFirestore();
-      closeAddModal();
-      renderAll();
-    };
+    function savePosterCache() {
+      try {
+        const entries = Object.entries(posterCache);
+        if (entries.length > 250) {
+          entries.sort((a, b) => (b[1]?.ts || 0) - (a[1]?.ts || 0));
+          posterCache = Object.fromEntries(entries.slice(0, 200));
+        }
+        safeSet(KEYS.POSTER_CACHE, JSON.stringify(posterCache));
+      } catch {}
+    }
 
-    window.openDetails = (id) => {
-      const list = state.shelf === "shared" ? state.sharedItems : state.personalItems;
-      const item = list.find(i => i.id === id);
-      if (!item) return;
-      const dateStr = item.status === "concluido" && item.completedAt ? `<p class="text-xs text-emerald-400 mt-1">Concluído em ${item.completedAt}</p>` : "";
-      document.getElementById("detailsBody").innerHTML = `
-        <div class="flex gap-4 mb-4">
-          <img src="${item.poster || 'https://via.placeholder.com/120x180'}" class="w-24 h-36 rounded-xl object-cover bg-slate-800" />
-          <div class="flex-1">
-            <h3 class="text-lg font-bold text-white leading-tight">${item.title}</h3>
-            <p class="text-xs text-slate-400 mt-1">${item.year || ""} • ${item.type === "tv" ? "Série" : "Filme"}</p>
-            ${dateStr}
-            <label class="block text-[11px] text-slate-400 mt-3 mb-1">Status</label>
-            <select onchange="updateItemStatus('${item.id}', this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
-              <option value="quero" ${item.status === "quero" ? "selected" : ""}>Quero Ver</option>
-              <option value="assistindo" ${item.status === "assistindo" ? "selected" : ""}>Assistindo</option>
-              <option value="concluido" ${item.status === "concluido" ? "selected" : ""}>Concluído</option>
-            </select>
-          </div>
-        </div>
-        ${item.status === "concluido" ? `
-        <div class="mb-4">
-          <label class="block text-xs text-slate-400 mb-1">Nota (1 a 10)</label>
-          <input type="number" min="1" max="10" step="0.5" value="${item.rating || ""}" onchange="updateItemRating('${item.id}', this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
-        </div>` : ""}
-        <div class="flex gap-2">
-          <button onclick="removeItem('${item.id}')" class="flex-1 py-2.5 rounded-xl bg-rose-600/20 border border-rose-500/40 text-rose-300 text-xs font-bold">Remover</button>
-          <button onclick="document.getElementById('detailsModal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Fechar</button>
-        </div>`;
-      document.getElementById("detailsModal").classList.remove("hidden");
-    };
+    function getPosterCacheKey(item) {
+      const type = item.type === 'tv' ? 'tv' : 'movie';
+      const cleanTitle = String(item.title || '')
+        .replace(/\([^)]*\)/g, ' ')
+        .trim()
+        .toLowerCase();
+      return `${type}:${cleanTitle}:${String(item.year || '').trim()}`;
+    }
 
-    window.updateItemStatus = (id, status) => {
-      const list = state.shelf === "shared" ? state.sharedItems : state.personalItems;
-      const item = list.find(i => i.id === id);
-      if (!item) return;
-      item.status = status;
-      if (status === "concluido") {
-        const d = new Date();
-        item.completedAt = d.toLocaleDateString("pt-BR");
-      } else {
-        item.completedAt = "";
-        item.rating = "";
+    function isPlaceholderPoster(url = '') {
+      const u = String(url || '').trim();
+      return !u || u.includes('placehold.co');
+    }
+
+    function getFallbackPoster(item) {
+      return `https://placehold.co/400x600/1e293b/38bdf8?text=${encodeURIComponent(item.title || 'Sem+Capa')}`;
+    }
+
+    function getDisplayPoster(item) {
+      if (item.poster && !isPlaceholderPoster(item.poster)) return item.poster;
+      const cached = posterCache[getPosterCacheKey(item)];
+      if (cached?.url && !isPlaceholderPoster(cached.url)) return cached.url;
+      return getFallbackPoster(item);
+    }
+
+    const preloadedPosterUrls = new Set();
+    function preloadPosterUrl(url) {
+      if (!url || preloadedPosterUrls.has(url)) return;
+      preloadedPosterUrls.add(url);
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = url;
+    }
+
+    let currentTab = 'estante';
+    let shelfMode = safeGet(KEYS.SHELF_MODE, 'shared');
+    let rooms = (() => {
+      try {
+        const raw = safeGet(KEYS.ROOMS, '');
+        if (!raw) {
+          const initial = [{ code: DEFAULT_ROOM_CODE, name: 'Nossa Sala' }];
+          safeSet(KEYS.ROOMS, JSON.stringify(initial));
+          return initial;
+        }
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [{ code: DEFAULT_ROOM_CODE, name: 'Nossa Sala' }];
       }
-      saveLocal();
-      if (state.shelf === "shared") pushSharedToFirestore();
-      renderAll();
-      openDetails(id);
-    };
-
-    window.updateItemRating = (id, rating) => {
-      const list = state.shelf === "shared" ? state.sharedItems : state.personalItems;
-      const item = list.find(i => i.id === id);
-      if (!item) return;
-      item.rating = rating;
-      saveLocal();
-      if (state.shelf === "shared") pushSharedToFirestore();
-      renderAll();
-    };
-
-    window.removeItem = (id) => {
-      if (state.shelf === "shared") {
-        state.sharedItems = state.sharedItems.filter(i => i.id !== id);
-        pushSharedToFirestore();
-      } else {
-        state.personalItems = state.personalItems.filter(i => i.id !== id);
+    })();
+    let activeRoomCode = (() => {
+      const saved = safeGet(KEYS.ACTIVE_ROOM, null);
+      if (saved === null) {
+        safeSet(KEYS.ACTIVE_ROOM, DEFAULT_ROOM_CODE);
+        return DEFAULT_ROOM_CODE;
       }
-      saveLocal();
-      document.getElementById("detailsModal").classList.add("hidden");
-      renderAll();
-    };
+      return String(saved).trim().toUpperCase();
+    })();
+    if (activeRoomCode && !rooms.some(r => r.code === activeRoomCode)) {
+      activeRoomCode = rooms[0]?.code || '';
+      safeSet(KEYS.ACTIVE_ROOM, activeRoomCode);
+    }
 
-    window.openRandomDraw = () => {
-      const list = state.shelf === "shared" ? state.sharedItems : state.personalItems;
-      const pool = list.filter(i => i.status !== "concluido");
-      const target = pool.length ? pool : list;
-      const body = document.getElementById("drawBody");
-      if (!target.length) {
-        body.innerHTML = `<p class="text-sm text-slate-300 mb-4">Adicione títulos na estante para sortear!</p><button onclick="document.getElementById('drawModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Fechar</button>`;
-      } else {
-        const pick = target[Math.floor(Math.random() * target.length)];
-        body.innerHTML = `
-          <p class="text-xs font-bold text-amber-300 uppercase tracking-wider mb-3">Sorteado!</p>
-          <img src="${pick.poster || 'https://via.placeholder.com/160x240'}" class="w-32 h-48 mx-auto rounded-xl object-cover mb-3" />
-          <h4 class="text-lg font-extrabold text-white">${pick.title}</h4>
-          <p class="text-xs text-slate-400 mb-4">${pick.year || ""}</p>
-          <div class="flex gap-2">
-            <button onclick="openRandomDraw()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Sortear outro</button>
-            <button onclick="document.getElementById('drawModal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Fechar</button>
-          </div>`;
+    let renamingRoomCode = null;
+    let deletingRoomCode = null;
+    let userId = safeGet(KEYS.USER_ID, '');
+    if (!userId) {
+      userId = 'u-' + Math.random().toString(36).slice(2, 10) + '-' + Date.now().toString(36);
+      safeSet(KEYS.USER_ID, userId);
+    }
+    let userName = safeGet(KEYS.USER_NAME, 'Você');
+    let avatarColor = safeGet(KEYS.AVATAR_COLOR, AVATAR_COLORS[0]);
+    let avatarPhoto = safeGet(KEYS.AVATAR_PHOTO, '');
+
+    let creatorUnlocked = false;
+    let creatorPinModalMode = 'unlock';
+
+    let roomMembers = {};
+    let partnerName = '';
+
+    let drawSource = 'watchlist';
+    let lastDrawnItem = null;
+    let latestRoomDraw = null;
+    let lastSeenDrawId = null;
+
+    function getSearchHistoryKey(mode = shelfMode) {
+      return mode === 'personal' ? KEYS.SEARCH_HISTORY_PERSONAL : KEYS.SEARCH_HISTORY_SHARED;
+    }
+
+    function getSearchHistory(mode = shelfMode) {
+      try {
+        const parsed = JSON.parse(safeGet(getSearchHistoryKey(mode), '[]'));
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
       }
-      document.getElementById("drawModal").classList.remove("hidden");
-    };
+    }
 
-    window.openRoomModal = () => document.getElementById("roomModal").classList.remove("hidden");
-    window.closeRoomModal = () => document.getElementById("roomModal").classList.add("hidden");
+    function addSearchHistory(query, mode = shelfMode) {
+      const q = String(query || '').trim();
+      if (!q) return;
+      const list = getSearchHistory(mode).filter(item => item.toLowerCase() !== q.toLowerCase());
+      list.unshift(q);
+      safeSet(getSearchHistoryKey(mode), JSON.stringify(list.slice(0, 8)));
+    }
 
-    window.joinRoom = () => {
-      const code = document.getElementById("roomCodeInput").value.trim();
-      if (!code) return;
-      state.roomCode = code;
-      saveLocal();
-      subscribeRoom();
-      closeRoomModal();
-    };
-
-    window.deleteCurrentRoom = async () => {
-      const confirmCode = document.getElementById("deleteRoomConfirmInput").value.trim();
-      if (confirmCode !== state.roomCode) {
-        alert("Digite o código exato da sala atual para confirmar a exclusão.");
+    function renderTmdbSearchHistory() {
+      const container = document.getElementById('tmdbResults');
+      if (!container) return;
+      const history = getSearchHistory(shelfMode);
+      const scopeLabel = shelfMode === 'personal' ? 'Pessoal' : 'Compartilhada';
+      if (!history.length) {
+        container.innerHTML = `<p class="text-[11px] text-[#64748B] dark:text-[#94A3B8]">Nenhuma busca recente na estante ${scopeLabel}.</p>`;
         return;
       }
-      if (db) {
-        try {
-          await deleteDoc(doc(db, "rooms", state.roomCode));
-          await deleteDoc(doc(db, "room_draws", state.roomCode));
-        } catch (e) {
-          console.warn("Erro ao excluir sala no Firestore:", e);
+      container.innerHTML = `
+        <div class="space-y-1.5 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">Recentes (${scopeLabel})</span>
+            <button type="button" onclick="window.clearSearchHistory()" class="text-[10px] font-bold text-rose-500 hover:underline shrink-0">Limpar</button>
+          </div>
+          <div class="flex flex-wrap gap-1.5">
+            ${history.map(term => `
+              <button type="button" onclick="window.applyHistorySearch('${escapeHtml(term)}')" class="px-2.5 py-1 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-[11px] font-semibold hover:border-blue-600 transition break-words">
+                ${escapeHtml(term)}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    window.applyHistorySearch = function (term) {
+      const input = document.getElementById('tmdbQueryInput');
+      if (!input) return;
+      input.value = term;
+      window.searchTMDB();
+    };
+
+    window.clearSearchHistory = function () {
+      safeSet(getSearchHistoryKey(shelfMode), '[]');
+      renderTmdbSearchHistory();
+    };
+
+    function getInitials(name) {
+      const parts = String(name || 'V').trim().split(/\s+/);
+      return ((parts[0]?.[0] || '') + (parts[1]?.[0] || '')).toUpperCase() || 'V';
+    }
+
+    function renderAvatarEl(el, sizeClass = '') {
+      if (!el) return;
+      el.className = el.className.replace(/bg-\[#[^\]]+\]/g, '');
+      if (avatarPhoto) {
+        el.style.backgroundColor = 'transparent';
+        el.innerHTML = `<img src="${escapeHtml(avatarPhoto)}" alt="${escapeHtml(userName)}" class="w-full h-full object-cover ${sizeClass}" onerror="this.remove()" />`;
+      } else {
+        el.style.backgroundColor = avatarColor;
+        el.textContent = getInitials(userName);
+      }
+    }
+
+    function getActiveRoom() {
+      if (!activeRoomCode) return null;
+      return rooms.find(r => r.code === activeRoomCode) || null;
+    }
+
+    function getPartnerLabel() {
+      return partnerName || 'Parceiro(a)';
+    }
+
+    function resolvePartnerName(membersObj) {
+      if (!membersObj || typeof membersObj !== 'object') return '';
+      const entries = Object.entries(membersObj)
+        .filter(([uid, info]) => uid !== userId && uid !== fbAuthUid && info && info.name)
+        .sort((a, b) => (b[1]?.updatedAt || 0) - (a[1]?.updatedAt || 0));
+      return entries[0]?.[1]?.name || '';
+    }
+
+    function getLocalItems(mode = shelfMode) {
+      if (mode === 'personal') {
+        const raw = safeGet(KEYS.PERSONAL_ITEMS, '');
+        if (!raw) return DEFAULT_ITEMS.slice();
+        try { return JSON.parse(raw) || []; } catch { return []; }
+      }
+      if (!activeRoomCode) return [];
+      const key = KEYS.ITEMS_PREFIX + activeRoomCode;
+      const raw = safeGet(key, '');
+      if (!raw) return DEFAULT_ITEMS.slice();
+      try { return JSON.parse(raw) || []; } catch { return []; }
+    }
+
+    function setLocalItems(items, mode = shelfMode) {
+      if (mode === 'personal') {
+        safeSet(KEYS.PERSONAL_ITEMS, JSON.stringify(items));
+      } else if (activeRoomCode) {
+        safeSet(KEYS.ITEMS_PREFIX + activeRoomCode, JSON.stringify(items));
+      }
+    }
+
+    async function fetchTmdbDetailsForItem(item, key) {
+      const cleanTitle = String(item.title || '').replace(/\([^)]*\)/g, ' ').trim();
+      if (!cleanTitle) return { poster: '', synopsis: '' };
+      const endpoint = item.type === 'tv' ? 'tv' : 'movie';
+      const isBearer = key.length > 60 || key.startsWith('eyJ');
+      const yearParam = item.year && /^\d{4}$/.test(String(item.year))
+        ? (endpoint === 'tv' ? `&first_air_date_year=${encodeURIComponent(item.year)}` : `&year=${encodeURIComponent(item.year)}`)
+        : '';
+      const url = isBearer
+        ? `https://api.themoviedb.org/3/search/${endpoint}?language=pt-BR&query=${encodeURIComponent(cleanTitle)}${yearParam}`
+        : `https://api.themoviedb.org/3/search/${endpoint}?api_key=${encodeURIComponent(key)}&language=pt-BR&query=${encodeURIComponent(cleanTitle)}${yearParam}`;
+      const res = await fetch(url, isBearer ? { headers: { Authorization: `Bearer ${key}` } } : undefined);
+      if (res.ok) {
+        const data = await res.json();
+        const first = (data.results || []).find(r => r.poster_path || r.overview);
+        if (first) {
+          return {
+            poster: first.poster_path ? `https://image.tmdb.org/t/p/w500${first.poster_path}` : '',
+            synopsis: first.overview || ''
+          };
         }
       }
-      state.sharedItems = [];
-      saveLocal();
-      document.getElementById("deleteRoomConfirmInput").value = "";
-      closeRoomModal();
-      renderAll();
+      const multiUrl = isBearer
+        ? `https://api.themoviedb.org/3/search/multi?language=pt-BR&query=${encodeURIComponent(cleanTitle)}`
+        : `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(key)}&language=pt-BR&query=${encodeURIComponent(cleanTitle)}`;
+      const res2 = await fetch(multiUrl, isBearer ? { headers: { Authorization: `Bearer ${key}` } } : undefined);
+      if (!res2.ok) return { poster: '', synopsis: '' };
+      const data2 = await res2.json();
+      const firstMulti = (data2.results || []).find(r => (r.media_type === 'movie' || r.media_type === 'tv') && (r.poster_path || r.overview));
+      return {
+        poster: firstMulti?.poster_path ? `https://image.tmdb.org/t/p/w500${firstMulti.poster_path}` : '',
+        synopsis: firstMulti?.overview || ''
+      };
+    }
+
+    async function hydrateMissingPosters(forceRefresh = false, manual = false) {
+      const key = getEffectiveTmdbKey();
+      if (!key) return;
+      if (isHydratingPosters) {
+        if (forceRefresh) queuedHydrationForce = true;
+        return;
+      }
+
+      const items = getLocalItems();
+      const now = Date.now();
+      const toFetch = items.filter(it => {
+        const ck = getPosterCacheKey(it);
+        const needsPoster = isPlaceholderPoster(it.poster);
+        const needsSynopsis = !String(it.synopsis || '').trim();
+        if (!forceRefresh && !needsPoster && !needsSynopsis) return false;
+        if (!forceRefresh && posterCache[ck]?.url && !isPlaceholderPoster(posterCache[ck].url) && !needsSynopsis) {
+          return needsPoster;
+        }
+        const lastFail = failedPosterQueries.get(ck) || 0;
+        if (!forceRefresh && now - lastFail < 5 * 60 * 1000) return false;
+        return true;
+      });
+
+      if (!toFetch.length) {
+        lastHydrationStatus = 'Tudo atualizado';
+        if (creatorUnlocked) updateCreatorDiagnostics();
+        if (manual) showToast('Todas as capas já estão atualizadas');
+        return;
+      }
+
+      isHydratingPosters = true;
+      lastHydrationStatus = `Buscando ${toFetch.length} capa(s)...`;
+      const btnText = document.getElementById('refreshPostersText');
+      if (manual && btnText) btnText.textContent = 'Atualizando capas...';
+      if (creatorUnlocked) updateCreatorDiagnostics();
+
+      let changed = false;
+      let updatedCount = 0;
+
+      try {
+        const batchSize = 3;
+        for (let i = 0; i < toFetch.length; i += batchSize) {
+          const batch = toFetch.slice(i, i + batchSize);
+          await Promise.all(batch.map(async (target) => {
+            const ck = getPosterCacheKey(target);
+            try {
+              const info = await fetchTmdbDetailsForItem(target, key);
+              const cur = items.find(x => x.id === target.id);
+              if (info.poster) {
+                posterCache[ck] = { url: info.poster, ts: Date.now() };
+                if (cur && cur.poster !== info.poster) {
+                  cur.poster = info.poster;
+                  changed = true;
+                  updatedCount++;
+                }
+              }
+              if (info.synopsis && cur && !String(cur.synopsis || '').trim()) {
+                cur.synopsis = info.synopsis;
+                changed = true;
+              }
+              if (!info.poster && !info.synopsis) {
+                failedPosterQueries.set(ck, Date.now());
+              }
+            } catch {
+              failedPosterQueries.set(ck, Date.now());
+            }
+          }));
+        }
+
+        if (changed) {
+          savePosterCache();
+          setLocalItems(items);
+          window.renderGrid();
+          if (shelfMode === 'shared') {
+            saveRoomToFirestore(items);
+          }
+        }
+
+        lastHydrationStatus = updatedCount > 0 ? `${updatedCount} capa(s) atualizada(s)` : 'Pronto';
+        if (manual) {
+          showToast(updatedCount > 0 ? `${updatedCount} capa(s) atualizada(s)!` : 'Nenhuma nova capa encontrada');
+        }
+      } finally {
+        isHydratingPosters = false;
+        if (manual && btnText) btnText.textContent = 'Atualizar capas agora';
+        if (creatorUnlocked) updateCreatorDiagnostics();
+        if (queuedHydrationForce) {
+          queuedHydrationForce = false;
+          schedulePosterHydration(true, 200);
+        }
+      }
+    }
+
+    window.schedulePosterHydration = function (forceRefresh = false, delayMs = 300) {
+      clearTimeout(hydrationTimer);
+      hydrationTimer = setTimeout(() => {
+        hydrateMissingPosters(forceRefresh, false);
+      }, delayMs);
+    };
+    const schedulePosterHydration = window.schedulePosterHydration;
+
+    async function sha256Hex(text) {
+      const data = new TextEncoder().encode(String(text));
+      if (window.crypto && window.crypto.subtle) {
+        const hashBuffer = await window.crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(hashBuffer)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h = 2166136261;
+      for (let i = 0; i < data.length; i++) {
+        h ^= data[i];
+        h = Math.imul(h, 16777619);
+      }
+      return (h >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function hasCreatorPinConfigured() {
+      return Boolean(safeGet(KEYS.CREATOR_PIN_HASH, '').trim());
+    }
+
+    function syncCreatorModeUI() {
+      const panel = document.getElementById('creatorPanel');
+      const label = document.getElementById('creatorModeToggleLabel');
+      const hint = document.getElementById('creatorFooterHint');
+      if (panel) panel.classList.toggle('hidden', !creatorUnlocked);
+      if (label) {
+        label.textContent = creatorUnlocked ? 'Modo criador ativo' : (hasCreatorPinConfigured() ? 'Modo criador' : 'Configurar PIN');
+      }
+      if (hint) {
+        hint.textContent = creatorUnlocked ? 'Ferramentas técnicas visíveis nesta sessão' : 'Ferramentas técnicas ocultas por padrão';
+      }
+      if (creatorUnlocked) updateCreatorDiagnostics();
+    }
+
+    function updateCreatorDiagnostics() {
+      const room = getActiveRoom();
+      const items = getLocalItems();
+      const completedCount = items.filter(i => i.status === 'completed').length;
+      const watchingCount = items.filter(i => i.status === 'watching').length;
+      const wantCount = items.filter(i => i.status === 'want_to_watch').length;
+      const withCovers = items.filter(i => !isPlaceholderPoster(getDisplayPoster(i))).length;
+
+      const diagRoom = document.getElementById('creatorDiagRoom');
+      const diagSync = document.getElementById('creatorDiagSync');
+      const diagPartner = document.getElementById('creatorDiagPartner');
+      const diagCounts = document.getElementById('creatorDiagCounts');
+      const diagCovers = document.getElementById('creatorDiagCovers');
+      const diagError = document.getElementById('creatorDiagError');
+      if (diagRoom) diagRoom.textContent = `Estante: ${shelfMode === 'personal' ? 'Pessoal (local)' : (room ? `${room.name} (${room.code})` : 'Sem sala ativa')}`;
+      if (diagSync) diagSync.textContent = `Firestore: ${fbDb ? `Conectado (${fbAppId})` : 'Desconectado (modo local)'}`;
+      if (diagPartner) diagPartner.textContent = `Parceiro(a) sincronizado: ${partnerName || 'Nenhum ainda'}`;
+      if (diagCounts) diagCounts.textContent = `Itens: ${items.length} (${completedCount} concluídos • ${watchingCount} assistindo • ${wantCount} quero ver)`;
+      if (diagCovers) diagCovers.textContent = `Capas TMDB: ${withCovers}/${items.length} prontas • Auto-hidratar: ${lastHydrationStatus}`;
+      if (diagError) {
+        if (fbLastError) {
+          diagError.textContent = `Detalhe: ${fbLastError}`;
+          diagError.classList.remove('hidden');
+        } else {
+          diagError.textContent = '';
+          diagError.classList.add('hidden');
+        }
+      }
+    }
+
+    window.handleCreatorToggleClick = function () {
+      if (creatorUnlocked) {
+        window.lockCreatorMode();
+        return;
+      }
+      window.openCreatorPinModal(hasCreatorPinConfigured() ? 'unlock' : 'setup');
     };
 
-    window.openCreatorModal = () => document.getElementById("creatorModal").classList.remove("hidden");
-    window.closeCreatorModal = () => document.getElementById("creatorModal").classList.add("hidden");
+    window.lockCreatorMode = function () {
+      creatorUnlocked = false;
+      syncCreatorModeUI();
+      showToast('Modo Criador bloqueado');
+    };
 
-    window.verifyCreatorPin = async () => {
-      const pin = document.getElementById("creatorPinInput").value;
-      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
-      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
-      if (hash === CREATOR_PIN_SHA256) {
-        document.getElementById("creatorPinView").classList.add("hidden");
-        document.getElementById("creatorPanel").classList.remove("hidden");
+    window.openCreatorPinModal = function (mode = 'unlock') {
+      creatorPinModalMode = mode;
+      const backdrop = document.getElementById('creatorPinModalBackdrop');
+      const title = document.getElementById('creatorPinModalTitle');
+      const desc = document.getElementById('creatorPinModalDesc');
+      const currentWrap = document.getElementById('creatorPinCurrentWrap');
+      const confirmWrap = document.getElementById('creatorPinConfirmWrap');
+      const primaryLabel = document.getElementById('creatorPinPrimaryLabel');
+      const errEl = document.getElementById('creatorPinError');
+      const curIn = document.getElementById('creatorPinCurrentInput');
+      const pinIn = document.getElementById('creatorPinInput');
+      const confIn = document.getElementById('creatorPinConfirmInput');
+
+      if (curIn) curIn.value = '';
+      if (pinIn) pinIn.value = '';
+      if (confIn) confIn.value = '';
+      if (errEl) { errEl.textContent = ''; errEl.classList.add('hidden'); }
+
+      if (mode === 'setup') {
+        title.textContent = 'Criar PIN do Modo Criador';
+        desc.textContent = 'Defina um PIN numérico de 4 a 8 dígitos para proteger as ferramentas técnicas.';
+        currentWrap.classList.add('hidden');
+        confirmWrap.classList.remove('hidden');
+        primaryLabel.textContent = 'Novo PIN';
+      } else if (mode === 'change') {
+        title.textContent = 'Alterar PIN do Modo Criador';
+        desc.textContent = 'Informe o PIN atual e escolha o novo PIN de 4 a 8 dígitos.';
+        currentWrap.classList.remove('hidden');
+        confirmWrap.classList.remove('hidden');
+        primaryLabel.textContent = 'Novo PIN';
       } else {
-        alert("PIN incorreto.");
+        title.textContent = 'Desbloquear Modo Criador';
+        desc.textContent = 'Digite seu PIN para exibir Firebase, TMDB e diagnósticos.';
+        currentWrap.classList.add('hidden');
+        confirmWrap.classList.add('hidden');
+        primaryLabel.textContent = 'PIN';
+      }
+
+      backdrop.classList.remove('hidden');
+      setTimeout(() => (mode === 'change' ? curIn : pinIn)?.focus(), 50);
+    };
+
+    window.closeCreatorPinModal = function () {
+      document.getElementById('creatorPinModalBackdrop')?.classList.add('hidden');
+    };
+
+    window.submitCreatorPin = async function () {
+      const errEl = document.getElementById('creatorPinError');
+      const curVal = (document.getElementById('creatorPinCurrentInput')?.value || '').trim();
+      const pinVal = (document.getElementById('creatorPinInput')?.value || '').trim();
+      const confVal = (document.getElementById('creatorPinConfirmInput')?.value || '').trim();
+
+      const showPinError = (msg) => {
+        if (!errEl) return;
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      };
+
+      const validPin = /^\d{4,8}$/;
+      const storedHash = safeGet(KEYS.CREATOR_PIN_HASH, '').trim();
+
+      if (creatorPinModalMode === 'unlock') {
+        if (!validPin.test(pinVal)) return showPinError('Digite um PIN de 4 a 8 dígitos.');
+        const hash = await sha256Hex(pinVal);
+        if (hash !== storedHash) return showPinError('PIN incorreto.');
+        creatorUnlocked = true;
+        window.closeCreatorPinModal();
+        syncCreatorModeUI();
+        showToast('Modo Criador desbloqueado');
+        return;
+      }
+
+      if (creatorPinModalMode === 'change') {
+        if (!validPin.test(curVal)) return showPinError('Informe o PIN atual válido.');
+        const curHash = await sha256Hex(curVal);
+        if (curHash !== storedHash) return showPinError('PIN atual incorreto.');
+      }
+
+      if (!validPin.test(pinVal)) return showPinError('O novo PIN deve ter de 4 a 8 dígitos.');
+      if (pinVal !== confVal) return showPinError('A confirmação do PIN não confere.');
+
+      const newHash = await sha256Hex(pinVal);
+      safeSet(KEYS.CREATOR_PIN_HASH, newHash);
+      creatorUnlocked = true;
+      window.closeCreatorPinModal();
+      syncCreatorModeUI();
+      showToast(creatorPinModalMode === 'change' ? 'PIN atualizado' : 'PIN criado e Modo Criador ativo');
+    };
+
+    function syncHeaderAndModeUI() {
+      const room = getActiveRoom();
+      const isPersonal = shelfMode === 'personal';
+
+      const roomNameEl = document.getElementById('headerRoomName');
+      const syncDot = document.getElementById('headerSyncDot');
+      const drawBtn = document.getElementById('headerDrawBtn');
+      const addDrawBtn = document.getElementById('addModalDrawBtn');
+      if (roomNameEl) roomNameEl.textContent = isPersonal ? 'Pessoal' : (room ? room.name : 'Sem sala');
+      if (syncDot) {
+        syncDot.className = 'w-2 h-2 rounded-full shrink-0 ' + (
+          isPersonal ? 'bg-amber-400' : (room ? (fbDb ? 'bg-emerald-400' : 'bg-blue-600') : 'bg-slate-400')
+        );
+      }
+      if (drawBtn) {
+        drawBtn.classList.remove('hidden');
+        drawBtn.title = isPersonal ? 'Sortear (Estante Pessoal)' : 'Sortear (Estante Compartilhada)';
+      }
+      if (addDrawBtn) {
+        addDrawBtn.classList.remove('hidden');
+        addDrawBtn.title = isPersonal ? 'Sortear (Estante Pessoal)' : 'Sortear (Estante Compartilhada)';
+      }
+
+      const sharedBtn = document.getElementById('modeSharedBtn');
+      const personalBtn = document.getElementById('modePersonalBtn');
+      if (sharedBtn && personalBtn) {
+        sharedBtn.className = 'w-[136px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap ' +
+          (!isPersonal ? 'bg-blue-600 text-white shadow-sm' : 'bg-transparent text-[#64748B] dark:text-[#94A3B8]');
+        personalBtn.className = 'w-[104px] flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold whitespace-nowrap ' +
+          (isPersonal ? 'bg-blue-600 text-white shadow-sm' : 'bg-transparent text-[#64748B] dark:text-[#94A3B8]');
+      }
+
+      const profileSummary = document.getElementById('profileRoomSummary');
+      if (profileSummary) {
+        const partnerText = partnerName ? ` • Parceiro(a): ${partnerName}` : '';
+        profileSummary.textContent = isPersonal
+          ? 'Estante Pessoal (somente neste aparelho)'
+          : (room ? `Sala: ${room.name} (${room.code})${partnerText}` : 'Nenhuma sala compartilhada ativa');
+      }
+
+      renderAvatarEl(document.getElementById('headerAvatarBtn'));
+      renderAvatarEl(document.getElementById('profileAvatarPreview'), 'text-xl');
+
+      const tmdbKey = getEffectiveTmdbKey();
+      const tmdbStatus = document.getElementById('tmdbStatusText');
+      if (tmdbStatus) tmdbStatus.textContent = tmdbKey ? 'Chave configurada — auto-capas ativas' : 'Não configurada';
+      document.getElementById('tmdbRefreshRow')?.classList.toggle('hidden', !tmdbKey);
+
+      const fbStatus = document.getElementById('firebaseStatusText');
+      if (fbStatus) {
+        const activeCfg = getEffectiveFirebaseConfig();
+        fbStatus.textContent = fbDb
+          ? `Conectado (${activeCfg?.projectId || 'nossa-estante-d47a6'})`
+          : (fbLastError ? `Erro: ${fbLastError}` : (activeCfg ? `${activeCfg.projectId} (reconectando...)` : 'Modo local'));
+      }
+
+      renderLiveDrawBanner();
+      syncCreatorModeUI();
+    }
+
+    function isDrawDismissedLocally(drawId) {
+      if (!drawId) return false;
+      return safeGet(KEYS.DISMISSED_DRAW + activeRoomCode, '') === String(drawId);
+    }
+
+    window.dismissLiveDrawBanner = function () {
+      if (latestRoomDraw?.drawId) {
+        safeSet(KEYS.DISMISSED_DRAW + activeRoomCode, String(latestRoomDraw.drawId));
+      }
+      renderLiveDrawBanner();
+    };
+
+    function renderLiveDrawBanner() {
+      const banner = document.getElementById('liveDrawBanner');
+      if (!banner) return;
+      const eligibleTab = currentTab === 'estante' || currentTab === 'quero_ver';
+      const shouldShow =
+        shelfMode === 'shared' &&
+        eligibleTab &&
+        Boolean(latestRoomDraw?.item?.title) &&
+        !isDrawDismissedLocally(latestRoomDraw.drawId);
+
+      banner.classList.toggle('hidden', !shouldShow);
+      if (!shouldShow) return;
+
+      const item = latestRoomDraw.item;
+      const by = latestRoomDraw.by || getPartnerLabel();
+      const sourceLabel = latestRoomDraw.source === 'tmdb' ? 'TMDB' : 'Quero Ver';
+      const metaEl = document.getElementById('liveDrawBannerMeta');
+      const textEl = document.getElementById('liveDrawBannerText');
+      const subEl = document.getElementById('liveDrawBannerSub');
+      const posterEl = document.getElementById('liveDrawBannerPoster');
+
+      if (metaEl) metaEl.textContent = `Resumo do sorteio • ${sourceLabel}`;
+      if (textEl) textEl.textContent = `${by} sorteou "${item.title}"${item.year ? ` (${item.year})` : ''}`;
+      if (subEl) subEl.textContent = item.genre || (item.type === 'tv' ? 'Série' : 'Filme');
+      if (posterEl) {
+        const posterUrl = getDisplayPoster(item);
+        if (posterUrl) {
+          posterEl.src = posterUrl;
+          posterEl.alt = item.title;
+          posterEl.classList.remove('hidden');
+        } else {
+          posterEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function upsertItemWithStatus(rawItem, targetStatus) {
+      if (!rawItem || !rawItem.title) return;
+      const items = getLocalItems();
+      const normTitle = rawItem.title.toLowerCase().trim();
+      const existing = items.find(i => i.id === rawItem.id || i.title.toLowerCase().trim() === normTitle);
+      const nowSec = Math.floor(Date.now() / 1000);
+      const cachedPoster = posterCache[getPosterCacheKey(rawItem)]?.url || '';
+      const resolvedPoster = (!isPlaceholderPoster(rawItem.poster) ? rawItem.poster : '') || cachedPoster || '';
+
+      if (existing) {
+        existing.status = targetStatus;
+        if (rawItem.synopsis && !existing.synopsis) existing.synopsis = rawItem.synopsis;
+        if (resolvedPoster && isPlaceholderPoster(existing.poster)) {
+          existing.poster = resolvedPoster;
+        }
+        ensureCompletionMetadata(existing, nowSec);
+        existing.updatedAt = nowSec;
+      } else {
+        const newItem = {
+          id: rawItem.id || ('tmdb-' + Date.now()),
+          title: rawItem.title,
+          year: rawItem.year || '',
+          genre: rawItem.genre || (rawItem.type === 'tv' ? 'Série' : 'Filme'),
+          synopsis: rawItem.synopsis || '',
+          type: rawItem.type || 'movie',
+          status: targetStatus,
+          episodesWatched: targetStatus === 'watching' ? 1 : 0,
+          episodesTotal: rawItem.type === 'tv' ? 10 : 0,
+          ratingMe: 0,
+          ratingPartner: 0,
+          completedDate: '',
+          completedAt: 0,
+          comments: [],
+          poster: resolvedPoster,
+          updatedAt: nowSec
+        };
+        ensureCompletionMetadata(newItem, nowSec);
+        items.unshift(newItem);
+      }
+
+      setLocalItems(items);
+      saveRoomToFirestore(items);
+      window.renderGrid();
+      schedulePosterHydration(false, 120);
+      showToast(targetStatus === 'watching' ? `"${rawItem.title}" movido para Assistindo` : `"${rawItem.title}" salvo em Quero Ver`);
+    }
+
+    window.startWatchingFromBanner = function () {
+      if (!latestRoomDraw?.item) return;
+      upsertItemWithStatus(latestRoomDraw.item, 'watching');
+      window.dismissLiveDrawBanner();
+      window.switchTab('assistindo');
+    };
+
+    window.saveDrawnToWantToWatchFromBanner = function () {
+      if (!latestRoomDraw?.item) return;
+      upsertItemWithStatus(latestRoomDraw.item, 'want_to_watch');
+    };
+
+    window.setShelfMode = function (mode) {
+      if (shelfMode === mode) return;
+      shelfMode = mode;
+      safeSet(KEYS.SHELF_MODE, mode);
+      const filterInput = document.getElementById('searchInput');
+      if (filterInput) filterInput.value = '';
+      const tmdbInput = document.getElementById('tmdbQueryInput');
+      if (tmdbInput) tmdbInput.value = '';
+      const tmdbResults = document.getElementById('tmdbResults');
+      if (tmdbResults) tmdbResults.innerHTML = '';
+      lastDrawnItem = null;
+      syncHeaderAndModeUI();
+      subscribeFirestoreRoom();
+      const sharedGrid = document.getElementById('posterGridShared');
+      const personalGrid = document.getElementById('posterGridPersonal');
+      const empty = document.getElementById('emptyState');
+      if (sharedGrid && personalGrid) {
+        sharedGrid.classList.toggle('hidden', mode !== 'shared');
+        personalGrid.classList.toggle('hidden', mode !== 'personal');
+        const activeGrid = mode === 'personal' ? personalGrid : sharedGrid;
+        if (!activeGrid.dataset.rendered) {
+          window.renderGrid(mode);
+        } else if (empty) {
+          empty.classList.toggle('hidden', activeGrid.children.length > 0);
+        }
+      }
+      schedulePosterHydration(false, 150);
+    };
+
+    window.switchTab = function (tab) {
+      currentTab = tab;
+      const isProfile = tab === 'perfil';
+      document.getElementById('catalogSection')?.classList.toggle('hidden', isProfile);
+      document.getElementById('profileSection')?.classList.toggle('hidden', !isProfile);
+
+      document.querySelectorAll('.desktop-tab, .mobile-tab').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.classList.toggle('bg-blue-600', active && btn.classList.contains('desktop-tab'));
+        btn.classList.toggle('text-white', active && btn.classList.contains('desktop-tab'));
+        btn.classList.toggle('text-blue-600', active && btn.classList.contains('mobile-tab'));
+        btn.classList.toggle('dark:text-[#38bdf8]', active && btn.classList.contains('mobile-tab'));
+      });
+
+      renderLiveDrawBanner();
+      if (!isProfile) {
+        window.renderGrid();
+        schedulePosterHydration(false, 180);
       }
     };
 
-    window.exportBackup = () => {
-      const blob = new Blob([JSON.stringify({ shared: state.sharedItems, personal: state.personalItems }, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "nossa-estante-backup.json";
+    function formatRatingBadge(item, mode = shelfMode) {
+      if (!item || item.status !== 'completed') return '';
+      const hasMe = item.ratingMe !== undefined && item.ratingMe !== null && item.ratingMe !== '' && Number(item.ratingMe) > 0;
+      const hasPartner = item.ratingPartner !== undefined && item.ratingPartner !== null && item.ratingPartner !== '' && Number(item.ratingPartner) > 0;
+      const me = hasMe ? Number(item.ratingMe) : null;
+      const partner = hasPartner ? Number(item.ratingPartner) : null;
+
+      if (mode === 'personal') {
+        return me !== null ? `★ ${me.toFixed(1)}` : '';
+      }
+
+      if (me !== null && partner !== null) {
+        const avg = Math.round(((me + partner) / 2) * 10) / 10;
+        return `★ ${avg.toFixed(1)}`;
+      }
+      if (me !== null) return `★ ${me.toFixed(1)}`;
+      if (partner !== null) return `★ ${partner.toFixed(1)}`;
+      return '';
+    }
+
+    function getStatusPriority(status) {
+      if (status === 'completed') return 0;
+      if (status === 'watching') return 1;
+      if (status === 'want_to_watch') return 2;
+      return 3;
+    }
+
+    window.renderGrid = function (targetMode = shelfMode) {
+      const sharedGrid = document.getElementById('posterGridShared');
+      const personalGrid = document.getElementById('posterGridPersonal');
+      const empty = document.getElementById('emptyState');
+      const grid = targetMode === 'personal' ? personalGrid : sharedGrid;
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      if (!grid || !empty) return;
+
+      if (sharedGrid && personalGrid) {
+        sharedGrid.classList.toggle('hidden', shelfMode !== 'shared');
+        personalGrid.classList.toggle('hidden', shelfMode !== 'personal');
+      }
+
+      let items = getLocalItems(targetMode);
+      if (currentTab === 'assistindo') items = items.filter(i => i.status === 'watching');
+      else if (currentTab === 'quero_ver') items = items.filter(i => i.status === 'want_to_watch');
+
+      if (q) {
+        items = items.filter(i =>
+          (i.title || '').toLowerCase().includes(q) ||
+          (i.genre || '').toLowerCase().includes(q) ||
+          String(i.year || '').includes(q)
+        );
+      }
+
+      if (currentTab === 'estante') {
+        items = [...items].sort((a, b) => {
+          const pa = getStatusPriority(a.status);
+          const pb = getStatusPriority(b.status);
+          if (pa !== pb) return pa - pb;
+          return (Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+        });
+      }
+
+      if (targetMode === shelfMode) {
+        if (targetMode === 'shared' && !activeRoomCode) {
+          grid.innerHTML = '';
+          empty.innerHTML = `
+            <div class="w-12 h-12 rounded-2xl bg-blue-600/15 text-blue-600 dark:text-[#38bdf8] flex items-center justify-center mx-auto border border-blue-600/25">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <p class="text-sm font-bold text-[#14181F] dark:text-white">Nenhuma sala compartilhada ativa</p>
+            <p class="text-xs text-[#64748B] dark:text-[#94A3B8]">Crie uma nova sala ou entre com um código para compartilhar filmes e séries.</p>
+            <div class="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button type="button" onclick="window.openRoomsModal()" class="px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold active:scale-95 transition">Criar sala</button>
+              <button type="button" onclick="window.openRoomsModal()" class="px-4 py-2.5 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] hover:border-blue-600 border border-[#E2E8F0] dark:border-[#334155] text-[#14181F] dark:text-white text-xs font-extrabold active:scale-95 transition">Entrar por código</button>
+            </div>
+          `;
+          empty.classList.remove('hidden');
+          grid.dataset.rendered = '1';
+          return;
+        }
+        if (!items.length) {
+          empty.innerHTML = `
+            <div class="w-12 h-12 rounded-2xl bg-blue-600/15 text-blue-600 dark:text-[#38bdf8] flex items-center justify-center mx-auto border border-blue-600/25">
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18"/><path d="M17 3v18"/><path d="M3 12h18"/></svg>
+            </div>
+            <p class="text-sm font-bold text-[#14181F] dark:text-white">Sua estante está vazia</p>
+            <p class="text-xs text-[#64748B] dark:text-[#94A3B8]">Toque em Adicionar título para buscar filmes e séries no TMDB e começar do zero.</p>
+            <button type="button" onclick="window.openAddModal()" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold active:scale-95 transition">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+              Adicionar título
+            </button>
+          `;
+        }
+        empty.classList.toggle('hidden', items.length > 0);
+      }
+      grid.dataset.rendered = '1';
+      grid.innerHTML = items.map(item => {
+        const isCompleted = item.status === 'completed';
+        const isWatching = item.status === 'watching';
+        const badge = isCompleted ? formatRatingBadge(item, targetMode) : '';
+
+        const showStatusBadge =
+          isCompleted ||
+          isWatching ||
+          (item.status === 'want_to_watch' && currentTab !== 'estante');
+        const showRatingBadge = isCompleted && Boolean(badge);
+
+        const statusLabel = isCompleted ? 'Concluído' : isWatching ? 'Assistindo' : 'Quero Ver';
+        const statusColor = isCompleted
+          ? 'bg-emerald-500/90 text-white'
+          : isWatching
+            ? 'bg-blue-600/95 text-white'
+            : 'bg-black/65 text-white';
+
+        const quickActionHtml = item.status === 'want_to_watch' && currentTab !== 'estante'
+          ? `<button type="button" onclick="event.stopPropagation(); window.quickSetStatus('${escapeHtml(item.id)}', 'watching')" class="w-full py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold active:scale-95 transition">Começar a assistir</button>`
+          : isWatching
+            ? `<button type="button" onclick="event.stopPropagation(); window.quickSetStatus('${escapeHtml(item.id)}', 'completed')" class="w-full py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-extrabold active:scale-95 transition">Marcar concluído</button>`
+            : '';
+
+        const displayPoster = getDisplayPoster(item);
+        preloadPosterUrl(displayPoster);
+
+        return `
+          <article onclick="window.openDetailModal('${escapeHtml(item.id)}')" class="poster-card cursor-pointer rounded-2xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] overflow-hidden flex flex-col">
+            <div class="relative aspect-[2/3] bg-[#0b1120] overflow-hidden">
+              <img src="${escapeHtml(displayPoster)}" alt="${escapeHtml(item.title)}" loading="eager" decoding="sync" class="w-full h-full object-cover" onerror="this.src='${escapeHtml(getFallbackPoster(item))}'; window.schedulePosterHydration(false, 400);" />
+              ${showStatusBadge ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-lg text-[10px] font-extrabold backdrop-blur-sm ${statusColor}">${statusLabel}</span>` : ''}
+              ${showRatingBadge ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-black/70 text-[#fbbf24] backdrop-blur-sm">${badge}</span>` : ''}
+            </div>
+            <div class="p-2.5 flex-1 flex flex-col justify-between gap-2 min-w-0">
+              <div class="space-y-0.5 min-w-0">
+                <h3 class="text-xs font-extrabold text-[#14181F] dark:text-white line-clamp-1">${escapeHtml(item.title)}</h3>
+                <p class="text-[10px] text-[#64748B] dark:text-[#94A3B8] truncate">${escapeHtml(item.year || '')}${item.genre ? ` • ${escapeHtml(item.genre)}` : ''}</p>
+              </div>
+              ${quickActionHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+    };
+
+    window.quickSetStatus = function (itemId, targetStatus) {
+      const items = getLocalItems();
+      const item = items.find(i => i.id === itemId);
+      if (!item) return;
+      const nowSec = Math.floor(Date.now() / 1000);
+      item.status = targetStatus;
+      ensureCompletionMetadata(item, nowSec);
+      item.updatedAt = nowSec;
+      setLocalItems(items);
+      saveRoomToFirestore(items);
+      window.renderGrid();
+      showToast(targetStatus === 'watching' ? 'Movido para Assistindo' : targetStatus === 'completed' ? 'Marcado como concluído' : 'Movido para Quero Ver');
+    };
+
+    window.openDetailModal = function (itemId) {
+      const items = getLocalItems();
+      const item = items.find(i => i.id === itemId);
+      if (!item) return;
+
+      const partnerLabel = getPartnerLabel();
+      const isPersonal = shelfMode === 'personal';
+      const isCompleted = item.status === 'completed';
+      const completionDateText = isCompleted ? formatCompletionDatePtBr(item) : '';
+      const avgBadge = isCompleted ? formatRatingBadge(item) : '';
+
+      const synopsisHtml = item.synopsis
+        ? `<p class="text-xs leading-relaxed text-[#64748B] dark:text-[#CBD5E1] break-words overflow-wrap-anywhere">${escapeHtml(item.synopsis)}</p>`
+        : '';
+
+      const ratingSectionHtml = isCompleted ? `
+        <div class="space-y-2 min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">Avaliação</p>
+            ${avgBadge ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold bg-[#fbbf24]/15 text-[#fbbf24] border border-[#fbbf24]/30 shrink-0">Média ${avgBadge}</span>` : ''}
+          </div>
+          <div class="grid grid-cols-1 ${isPersonal ? '' : 'sm:grid-cols-2'} gap-3 min-w-0">
+            <div class="p-3.5 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] min-w-0">
+              <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1.5 break-words">Sua nota (${escapeHtml(userName)})</label>
+              <select onchange="window.updateItemField('${escapeHtml(item.id)}', 'ratingMe', Number(this.value))" class="w-full min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] text-xs font-bold">
+                ${[0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(v => `<option value="${v}" ${Number(item.ratingMe||0)===v?'selected':''}>${v === 0 ? 'Sem nota' : `★ ${v}`}</option>`).join('')}
+              </select>
+            </div>
+            ${isPersonal ? '' : `
+            <div class="p-3.5 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] min-w-0">
+              <p class="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1.5 break-words">Nota de ${escapeHtml(partnerLabel)} (leitura)</p>
+              <div class="px-3 py-2 rounded-xl bg-white/60 dark:bg-[#1e293b]/60 border border-[#E2E8F0] dark:border-[#334155] text-xs font-extrabold text-[#fbbf24] break-words">
+                ${Number(item.ratingPartner || 0) ? `★ ${Number(item.ratingPartner)}` : 'Sem nota ainda'}
+              </div>
+            </div>`}
+          </div>
+        </div>
+      ` : '';
+
+      const commentsHtml = (item.comments || []).map(c => `
+        <div class="p-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] min-w-0">
+          <div class="flex flex-wrap items-center justify-between gap-1 text-[10px] text-[#64748B] dark:text-[#94A3B8] mb-0.5 min-w-0">
+            <span class="font-extrabold text-[#14181F] dark:text-white break-words min-w-0">${escapeHtml(c.author || 'Usuário')}</span>
+            <span class="shrink-0">${escapeHtml(c.date || '')}</span>
+          </div>
+          <p class="text-xs text-[#14181F] dark:text-white break-words overflow-wrap-anywhere">${escapeHtml(c.text || '')}</p>
+        </div>
+      `).join('');
+
+      document.getElementById('detailModalContent').innerHTML = `
+        <div class="flex items-start justify-between gap-2.5 min-w-0 w-full">
+          <div class="flex items-start gap-3 min-w-0 flex-1">
+            <img src="${escapeHtml(getDisplayPoster(item))}" alt="${escapeHtml(item.title)}" class="w-20 h-28 rounded-2xl object-cover shrink-0 border border-[#E2E8F0] dark:border-[#334155]" />
+            <div class="min-w-0 flex-1">
+              <h2 class="text-base sm:text-lg font-black leading-tight break-words overflow-wrap-anywhere">${escapeHtml(item.title)}</h2>
+              <p class="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1 break-words">${escapeHtml(item.year || '')} ${item.genre ? `• ${escapeHtml(item.genre)}` : ''}</p>
+              ${completionDateText ? `<p class="text-xs font-bold text-emerald-500 dark:text-emerald-400 mt-1 break-words">Concluído em ${escapeHtml(completionDateText)}</p>` : ''}
+              <div class="flex flex-wrap gap-1.5 mt-2.5 min-w-0">
+                <button type="button" onclick="window.updateItemField('${escapeHtml(item.id)}', 'status', 'want_to_watch')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${item.status === 'want_to_watch' ? 'bg-blue-600 text-white' : 'bg-[#F2F5F9] dark:bg-[#0b1120]'}">Quero Ver</button>
+                <button type="button" onclick="window.updateItemField('${escapeHtml(item.id)}', 'status', 'watching')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${item.status === 'watching' ? 'bg-blue-600 text-white' : 'bg-[#F2F5F9] dark:bg-[#0b1120]'}">Assistindo</button>
+                <button type="button" onclick="window.updateItemField('${escapeHtml(item.id)}', 'status', 'completed')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${item.status === 'completed' ? 'bg-emerald-500 text-white' : 'bg-[#F2F5F9] dark:bg-[#0b1120]'}">Concluído</button>
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="window.closeDetailModal()" class="w-8 h-8 rounded-full bg-[#F2F5F9] dark:bg-[#0b1120] flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        ${synopsisHtml}
+        ${ratingSectionHtml}
+
+        <div class="space-y-2 min-w-0">
+          <p class="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8]">Comentários</p>
+          <div class="space-y-1.5 max-h-40 overflow-y-auto overflow-x-hidden min-w-0">${commentsHtml || '<p class="text-xs text-[#64748B] dark:text-[#94A3B8]">Nenhum comentário ainda.</p>'}</div>
+          <div class="flex items-center gap-2 min-w-0 w-full">
+            <input id="detailCommentInput" type="text" placeholder="Escrever comentário..." class="min-w-0 flex-1 w-full px-3.5 py-2 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-xs focus:outline-none focus:border-blue-600" onkeydown="if(event.key==='Enter')window.addItemComment('${escapeHtml(item.id)}')" />
+            <button type="button" onclick="window.addItemComment('${escapeHtml(item.id)}')" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-extrabold shrink-0 whitespace-nowrap">Enviar</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-end pt-2 border-t border-[#E2E8F0] dark:border-[#334155] min-w-0">
+          <button type="button" onclick="window.deleteItem('${escapeHtml(item.id)}')" class="px-3.5 py-2 rounded-xl bg-rose-500/12 text-rose-500 text-xs font-extrabold hover:bg-rose-500/20 transition shrink-0">Remover título</button>
+        </div>
+      `;
+      document.getElementById('detailModalBackdrop')?.classList.remove('hidden');
+    };
+
+    window.closeDetailModal = function () {
+      document.getElementById('detailModalBackdrop')?.classList.add('hidden');
+    };
+
+    window.updateItemField = function (itemId, field, value) {
+      const items = getLocalItems();
+      const item = items.find(i => i.id === itemId);
+      if (!item) return;
+      const nowSec = Math.floor(Date.now() / 1000);
+      item[field] = value;
+      if (field === 'status' && value === 'completed') {
+        ensureCompletionMetadata(item, nowSec);
+      }
+      item.updatedAt = nowSec;
+      setLocalItems(items);
+      saveRoomToFirestore(items);
+      window.renderGrid();
+      window.openDetailModal(itemId);
+    };
+
+    window.addItemComment = function (itemId) {
+      const input = document.getElementById('detailCommentInput');
+      const text = (input?.value || '').trim();
+      if (!text) return;
+      const items = getLocalItems();
+      const item = items.find(i => i.id === itemId);
+      if (!item) return;
+      item.comments = item.comments || [];
+      item.comments.push({ author: userName, text, date: new Date().toLocaleDateString('pt-BR') });
+      item.updatedAt = Math.floor(Date.now() / 1000);
+      setLocalItems(items);
+      saveRoomToFirestore(items);
+      window.openDetailModal(itemId);
+    };
+
+    window.deleteItem = function (itemId) {
+      const items = getLocalItems().filter(i => i.id !== itemId);
+      setLocalItems(items);
+      saveRoomToFirestore(items);
+      window.closeDetailModal();
+      window.renderGrid();
+      showToast('Título removido');
+    };
+
+    window.openAddModal = function () {
+      const input = document.getElementById('tmdbQueryInput');
+      if (input) input.value = '';
+      renderTmdbSearchHistory();
+      document.getElementById('addModalBackdrop')?.classList.remove('hidden');
+      setTimeout(() => input?.focus(), 50);
+    };
+    window.closeAddModal = function () {
+      document.getElementById('addModalBackdrop')?.classList.add('hidden');
+    };
+
+    window.drawFromAddModal = function () {
+      window.closeAddModal();
+      window.openRandomModal(false);
+    };
+
+    window.searchTMDB = async function () {
+      const query = (document.getElementById('tmdbQueryInput')?.value || '').trim();
+      const container = document.getElementById('tmdbResults');
+      const key = getEffectiveTmdbKey();
+      if (!query) {
+        renderTmdbSearchHistory();
+        return;
+      }
+      if (!key) {
+        container.innerHTML = '<p class="text-xs text-amber-400">Configure a chave do TMDB no Modo Criador (Perfil).</p>';
+        return;
+      }
+      addSearchHistory(query, shelfMode);
+      container.innerHTML = '<p class="text-xs text-[#64748B] dark:text-[#94A3B8]">Buscando...</p>';
+      try {
+        const isBearer = key.length > 60 || key.startsWith('eyJ');
+        const url = isBearer
+          ? `https://api.themoviedb.org/3/search/multi?language=pt-BR&query=${encodeURIComponent(query)}`
+          : `https://api.themoviedb.org/3/search/multi?api_key=${encodeURIComponent(key)}&language=pt-BR&query=${encodeURIComponent(query)}`;
+        const res = await fetch(url, isBearer ? { headers: { Authorization: `Bearer ${key}` } } : undefined);
+        const data = await res.json();
+        const results = (data.results || []).filter(r => r.media_type === 'movie' || r.media_type === 'tv').slice(0, 8);
+        if (!results.length) {
+          container.innerHTML = '<p class="text-xs text-[#64748B] dark:text-[#94A3B8]">Nenhum resultado encontrado.</p>';
+          return;
+        }
+        container.innerHTML = results.map(r => {
+          const title = r.title || r.name || 'Sem título';
+          const year = (r.release_date || r.first_air_date || '').slice(0, 4);
+          const poster = r.poster_path ? `https://image.tmdb.org/t/p/w342${r.poster_path}` : '';
+          const payload = encodeURIComponent(JSON.stringify({
+            id: `tmdb-${r.media_type}-${r.id}`,
+            title,
+            year,
+            genre: r.media_type === 'tv' ? 'Série' : 'Filme',
+            synopsis: r.overview || '',
+            type: r.media_type,
+            poster
+          }));
+          return `
+            <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] min-w-0 w-full">
+              <img src="${escapeHtml(poster || 'https://placehold.co/80x120/1e293b/94a3b8?text=TMDB')}" class="w-11 h-16 rounded-xl object-cover shrink-0" />
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-extrabold break-words line-clamp-2">${escapeHtml(title)}</p>
+                <p class="text-[10px] text-[#64748B] dark:text-[#94A3B8]">${escapeHtml(year)} • ${r.media_type === 'tv' ? 'Série' : 'Filme'}</p>
+              </div>
+              <div class="flex flex-col gap-1 shrink-0">
+                <button type="button" onclick="window.addTmdbPayload('${payload}', 'want_to_watch')" class="px-2.5 py-1 rounded-lg bg-blue-600 text-white text-[10px] font-extrabold whitespace-nowrap">Quero Ver</button>
+                <button type="button" onclick="window.addTmdbPayload('${payload}', 'watching')" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-white text-[10px] font-extrabold whitespace-nowrap">Assistir</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch {
+        container.innerHTML = '<p class="text-xs text-rose-400">Falha ao consultar o TMDB.</p>';
+      }
+    };
+
+    window.addTmdbPayload = function (encoded, status) {
+      try {
+        const item = JSON.parse(decodeURIComponent(encoded));
+        if (item.poster && !isPlaceholderPoster(item.poster)) {
+          posterCache[getPosterCacheKey(item)] = { url: item.poster, ts: Date.now() };
+          savePosterCache();
+        }
+        upsertItemWithStatus(item, status);
+        window.closeAddModal();
+      } catch {}
+    };
+
+    window.fetchMissingPosters = async function (forceRefresh = true) {
+      await hydrateMissingPosters(Boolean(forceRefresh), true);
+    };
+
+    window.openRandomModal = function (fromSync = false) {
+      document.getElementById('randomModalBackdrop')?.classList.remove('hidden');
+      window.setDrawSource(drawSource);
+      if (shelfMode === 'shared' && !fromSync && latestRoomDraw?.item) {
+        renderRandomCard(latestRoomDraw.item, false, latestRoomDraw.by);
+      } else {
+        document.getElementById('randomResultCard').innerHTML = `<p class="text-xs text-[#64748B] dark:text-[#94A3B8]">Toque em Sortear agora para escolher um título da estante ${shelfMode === 'personal' ? 'Pessoal' : 'Compartilhada'}.</p>`;
+      }
+    };
+    window.closeRandomModal = function () {
+      document.getElementById('randomModalBackdrop')?.classList.add('hidden');
+    };
+    window.setDrawSource = function (source) {
+      drawSource = source;
+      const wBtn = document.getElementById('drawSourceWatchlist');
+      const tBtn = document.getElementById('drawSourceTmdb');
+      if (wBtn && tBtn) {
+        wBtn.className = 'py-2 px-2 rounded-xl text-xs font-extrabold transition ' + (source === 'watchlist' ? 'bg-blue-600 text-white' : 'text-[#64748B] dark:text-[#94A3B8]');
+        tBtn.className = 'py-2 px-2 rounded-xl text-xs font-extrabold transition ' + (source === 'tmdb' ? 'bg-blue-600 text-white' : 'text-[#64748B] dark:text-[#94A3B8]');
+      }
+    };
+
+    function renderRandomCard(item, shuffling = false, by = '') {
+      const card = document.getElementById('randomResultCard');
+      if (!card) return;
+      card.classList.toggle('shuffle-anim', shuffling);
+      card.innerHTML = `
+        <div class="flex flex-col items-center gap-2 min-w-0">
+          <img src="${escapeHtml(getDisplayPoster(item))}" class="w-24 h-36 rounded-xl object-cover shadow" />
+          <p class="text-sm font-black break-words">${escapeHtml(item.title)}</p>
+          <p class="text-[11px] text-[#64748B] dark:text-[#94A3B8] break-words">${escapeHtml(item.year || '')}${by ? ` • Sorteado por ${escapeHtml(by)}` : ''}</p>
+        </div>
+      `;
+      document.getElementById('drawStartWatchingBtn')?.classList.toggle('hidden', shuffling);
+      document.getElementById('drawWantToWatchBtn')?.classList.toggle('hidden', shuffling);
+    }
+
+    window.runRandomDraw = async function () {
+      let pool = [];
+      if (drawSource === 'watchlist') {
+        pool = getLocalItems().filter(i => i.status === 'want_to_watch');
+        if (!pool.length) pool = getLocalItems();
+      } else {
+        const key = getEffectiveTmdbKey();
+        if (key) {
+          try {
+            const page = Math.floor(Math.random() * 4) + 1;
+            const isBearer = key.length > 60 || key.startsWith('eyJ');
+            const url = isBearer
+              ? `https://api.themoviedb.org/3/trending/all/week?language=pt-BR&page=${page}`
+              : `https://api.themoviedb.org/3/trending/all/week?api_key=${encodeURIComponent(key)}&language=pt-BR&page=${page}`;
+            const res = await fetch(url, isBearer ? { headers: { Authorization: `Bearer ${key}` } } : undefined);
+            const data = await res.json();
+            pool = (data.results || []).filter(r => r.media_type === 'movie' || r.media_type === 'tv').map(r => ({
+              id: `tmdb-${r.media_type}-${r.id}`,
+              title: r.title || r.name || 'Sem título',
+              year: (r.release_date || r.first_air_date || '').slice(0, 4),
+              genre: r.media_type === 'tv' ? 'Série' : 'Filme',
+              synopsis: r.overview || '',
+              type: r.media_type,
+              poster: r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : ''
+            }));
+          } catch {}
+        }
+        if (!pool.length) pool = getLocalItems();
+      }
+      if (!pool.length) return showToast('Nenhum título disponível para sortear');
+
+      let ticks = 0;
+      const timer = setInterval(() => {
+        ticks++;
+        renderRandomCard(pool[Math.floor(Math.random() * pool.length)], true);
+        if (ticks >= 8) {
+          clearInterval(timer);
+          const picked = pool[Math.floor(Math.random() * pool.length)];
+          lastDrawnItem = picked;
+          renderRandomCard(picked, false, shelfMode === 'personal' ? 'Pessoal' : userName);
+          if (shelfMode === 'shared') {
+            publishDrawToFirestore(picked);
+          }
+        }
+      }, 120);
+    };
+
+    window.startWatchingDrawn = function () {
+      if (!lastDrawnItem) return;
+      upsertItemWithStatus(lastDrawnItem, 'watching');
+      window.closeRandomModal();
+      window.switchTab('assistindo');
+    };
+
+    window.saveDrawnToWantToWatch = function () {
+      if (!lastDrawnItem) return;
+      upsertItemWithStatus(lastDrawnItem, 'want_to_watch');
+    };
+
+    function renderAvatarSwatches() {
+      const wrap = document.getElementById('avatarSwatches');
+      if (!wrap) return;
+      wrap.innerHTML = AVATAR_COLORS.map(hex => `
+        <button type="button" onclick="window.setAvatarColor('${hex}')" class="w-8 h-8 rounded-full border-2 ${avatarColor === hex ? 'border-white ring-2 ring-blue-600' : 'border-transparent'}" style="background:${hex}"></button>
+      `).join('');
+    }
+
+    window.setAvatarColor = function (hex) {
+      avatarColor = hex;
+      avatarPhoto = '';
+      safeSet(KEYS.AVATAR_COLOR, hex);
+      safeSet(KEYS.AVATAR_PHOTO, '');
+      syncHeaderAndModeUI();
+      renderAvatarSwatches();
+      scheduleProfileSync();
+    };
+
+    window.handleAvatarUpload = function (e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 160;
+          canvas.height = 160;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, 160, 160);
+          avatarPhoto = canvas.toDataURL('image/jpeg', 0.72);
+          safeSet(KEYS.AVATAR_PHOTO, avatarPhoto);
+          syncHeaderAndModeUI();
+          scheduleProfileSync();
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.saveProfileName = function (val) {
+      userName = (val || '').trim() || 'Você';
+      safeSet(KEYS.USER_NAME, userName);
+      syncHeaderAndModeUI();
+      scheduleProfileSync();
+    };
+
+    function scheduleProfileSync() {
+      clearTimeout(profileSyncTimer);
+      profileSyncTimer = setTimeout(() => syncMemberProfileToRoom(activeRoomCode), 350);
+    }
+
+    window.openRoomsModal = function () {
+      deletingRoomCode = null;
+      document.getElementById('deleteRoomConfirmBox')?.classList.add('hidden');
+      const list = document.getElementById('roomsList');
+      if (list) {
+        if (!rooms.length) {
+          list.innerHTML = `<p class="text-xs text-[#64748B] dark:text-[#94A3B8] p-3 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155]">Nenhuma sala criada ainda. Crie uma nova sala ou entre por código abaixo.</p>`;
+        } else {
+          list.innerHTML = rooms.map(r => {
+            const active = r.code === activeRoomCode;
+            return `
+              <div class="flex flex-wrap items-center justify-between gap-2 min-w-0 p-3 rounded-2xl ${active ? 'bg-blue-600/12 border border-blue-600/40' : 'bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155]'}">
+                <button type="button" onclick="window.switchRoom('${escapeHtml(r.code)}')" class="text-left min-w-0 flex-1">
+                  <p class="text-xs font-extrabold break-words overflow-wrap-anywhere">${escapeHtml(r.name)}</p>
+                  <p class="text-[10px] text-[#64748B] dark:text-[#94A3B8] break-words">Código: ${escapeHtml(r.code)}</p>
+                </button>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button type="button" onclick="window.openRenameRoomModal('${escapeHtml(r.code)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] shrink-0 whitespace-nowrap">Renomear</button>
+                  <button type="button" onclick="window.requestDeleteRoom('${escapeHtml(r.code)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-rose-500/12 text-rose-500 border border-rose-500/25 hover:bg-rose-500/20 transition shrink-0 whitespace-nowrap">Excluir</button>
+                </div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+      document.getElementById('roomsModalBackdrop')?.classList.remove('hidden');
+    };
+    window.requestDeleteRoom = function (code) {
+      const room = rooms.find(r => r.code === code) || { code, name: `Sala ${code}` };
+      deletingRoomCode = code;
+      const box = document.getElementById('deleteRoomConfirmBox');
+      const desc = document.getElementById('deleteRoomConfirmDesc');
+      const input = document.getElementById('deleteRoomConfirmInput');
+      if (desc) {
+        desc.textContent = `Você está prestes a excluir "${room.name}" (${room.code}). Isso remove os dados sincronizados no Firestore e o cache local desta sala.`;
+      }
+      if (input) {
+        input.value = '';
+        input.placeholder = `Digite ${code}`;
+      }
+      box?.classList.remove('hidden');
+      window.syncDeleteRoomConfirmButton();
+      setTimeout(() => input?.focus(), 40);
+    };
+    window.cancelDeleteRoom = function () {
+      deletingRoomCode = null;
+      const input = document.getElementById('deleteRoomConfirmInput');
+      if (input) input.value = '';
+      document.getElementById('deleteRoomConfirmBox')?.classList.add('hidden');
+    };
+    window.syncDeleteRoomConfirmButton = function () {
+      const btn = document.getElementById('confirmDeleteRoomBtn');
+      const typed = (document.getElementById('deleteRoomConfirmInput')?.value || '').trim().toUpperCase();
+      if (btn) btn.disabled = !deletingRoomCode || typed !== String(deletingRoomCode).toUpperCase();
+    };
+    window.confirmDeleteRoom = async function () {
+      if (!deletingRoomCode) return;
+      const codeToDelete = deletingRoomCode;
+      const confirmBtn = document.getElementById('confirmDeleteRoomBtn');
+      if (confirmBtn) confirmBtn.disabled = true;
+
+      let firestoreError = '';
+      if (fbDb) {
+        try {
+          await deleteDoc(doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'rooms', codeToDelete));
+          await deleteDoc(doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'room_draws', codeToDelete));
+        } catch (err) {
+          firestoreError = err?.code || err?.message || 'falha ao excluir no Firestore';
+          fbLastError = firestoreError;
+        }
+      }
+
+      try { localStorage.removeItem(KEYS.ITEMS_PREFIX + codeToDelete); } catch {}
+      try { localStorage.removeItem(KEYS.DISMISSED_DRAW + codeToDelete); } catch {}
+
+      rooms = rooms.filter(r => r.code !== codeToDelete);
+      safeSet(KEYS.ROOMS, JSON.stringify(rooms));
+
+      if (activeRoomCode === codeToDelete) {
+        activeRoomCode = rooms[0]?.code || '';
+        safeSet(KEYS.ACTIVE_ROOM, activeRoomCode);
+        latestRoomDraw = null;
+        lastSeenDrawId = null;
+        subscribeFirestoreRoom();
+      }
+
+      deletingRoomCode = null;
+      document.getElementById('deleteRoomConfirmBox')?.classList.add('hidden');
+      syncHeaderAndModeUI();
+      window.renderGrid('shared');
+      window.openRoomsModal();
+
+      if (firestoreError) {
+        showToast(`Sala removida localmente; Firestore: ${firestoreError}`);
+      } else {
+        showToast(`Sala ${codeToDelete} excluída`);
+      }
+    };
+    window.closeRoomsModal = function () {
+      window.cancelDeleteRoom();
+      document.getElementById('roomsModalBackdrop')?.classList.add('hidden');
+    };
+    window.switchRoom = function (code) {
+      activeRoomCode = String(code).trim().toUpperCase();
+      safeSet(KEYS.ACTIVE_ROOM, activeRoomCode);
+      shelfMode = 'shared';
+      safeSet(KEYS.SHELF_MODE, 'shared');
+      latestRoomDraw = null;
+      window.closeRoomsModal();
+      syncHeaderAndModeUI();
+      subscribeFirestoreRoom();
+      window.renderGrid();
+      schedulePosterHydration(false, 200);
+    };
+    window.createNewRoom = function () {
+      const name = (document.getElementById('newRoomNameInput')?.value || '').trim() || 'Nossa Sala';
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      rooms.unshift({ code, name });
+      safeSet(KEYS.ROOMS, JSON.stringify(rooms));
+      document.getElementById('newRoomNameInput').value = '';
+      window.switchRoom(code);
+      showToast(`Sala criada • Código ${code}`);
+    };
+    window.joinRoomByCode = function () {
+      const code = (document.getElementById('joinRoomCodeInput')?.value || '').trim().toUpperCase();
+      if (!code) return;
+      if (!rooms.some(r => r.code === code)) {
+        rooms.unshift({ code, name: `Sala ${code}` });
+        safeSet(KEYS.ROOMS, JSON.stringify(rooms));
+      }
+      document.getElementById('joinRoomCodeInput').value = '';
+      window.switchRoom(code);
+    };
+    window.openRenameRoomModal = function (code) {
+      renamingRoomCode = code;
+      const room = rooms.find(r => r.code === code);
+      document.getElementById('renameRoomInput').value = room?.name || '';
+      document.getElementById('renameRoomModalBackdrop')?.classList.remove('hidden');
+    };
+    window.closeRenameRoomModal = function () {
+      document.getElementById('renameRoomModalBackdrop')?.classList.add('hidden');
+    };
+    window.confirmRenameRoom = function () {
+      const name = (document.getElementById('renameRoomInput')?.value || '').trim();
+      if (!name || !renamingRoomCode) return;
+      const room = rooms.find(r => r.code === renamingRoomCode);
+      if (room) room.name = name;
+      safeSet(KEYS.ROOMS, JSON.stringify(rooms));
+      saveRoomToFirestore(getLocalItems());
+      window.closeRenameRoomModal();
+      window.openRoomsModal();
+      syncHeaderAndModeUI();
+    };
+
+    window.openFirebaseModal = function () {
+      const cfg = getEffectiveFirebaseConfig();
+      document.getElementById('firebaseConfigInput').value = cfg ? JSON.stringify(cfg, null, 2) : '';
+      document.getElementById('firebaseModalBackdrop')?.classList.remove('hidden');
+    };
+    window.closeFirebaseModal = function () {
+      document.getElementById('firebaseModalBackdrop')?.classList.add('hidden');
+    };
+    window.saveFirebaseConfig = function () {
+      const raw = (document.getElementById('firebaseConfigInput')?.value || '').trim();
+      try {
+        const parsed = JSON.parse(raw);
+        if (!parsed.apiKey || !parsed.projectId) return showToast('JSON inválido');
+        safeSet(KEYS.FIREBASE_CFG, JSON.stringify(parsed));
+        safeSet(KEYS.FIREBASE_DISABLED, '');
+        window.closeFirebaseModal();
+        initFirebase(parsed);
+        showToast('Firebase reconectado');
+      } catch {
+        showToast('JSON inválido');
+      }
+    };
+    window.clearFirebaseConfig = function () {
+      safeSet(KEYS.FIREBASE_DISABLED, '1');
+      fbDb = null;
+      if (fbUnsubRoom) { fbUnsubRoom(); fbUnsubRoom = null; }
+      if (fbUnsubDraw) { fbUnsubDraw(); fbUnsubDraw = null; }
+      window.closeFirebaseModal();
+      syncHeaderAndModeUI();
+      showToast('Modo local ativado');
+    };
+
+    window.openSettingsModal = function () {
+      document.getElementById('tmdbKeyInput').value = getEffectiveTmdbKey();
+      document.getElementById('settingsModalBackdrop')?.classList.remove('hidden');
+    };
+    window.closeSettingsModal = function () {
+      document.getElementById('settingsModalBackdrop')?.classList.add('hidden');
+    };
+    window.saveTmdbKey = function () {
+      safeSet(KEYS.TMDB, (document.getElementById('tmdbKeyInput')?.value || '').trim());
+      failedPosterQueries.clear();
+      window.closeSettingsModal();
+      syncHeaderAndModeUI();
+      schedulePosterHydration(true, 150);
+      showToast('Chave TMDB salva');
+    };
+
+    window.exportShelfJson = function () {
+      const blob = new Blob([JSON.stringify(getLocalItems(), null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `nossa-estante-${shelfMode}-${activeRoomCode}.json`;
       a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON exportado');
     };
 
-    window.clearCurrentShelf = () => {
-      if (state.shelf === "shared") {
-        state.sharedItems = [];
-        pushSharedToFirestore();
-      } else {
-        state.personalItems = [];
+    window.importShelfJson = function (event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '[]'));
+          if (!Array.isArray(parsed)) {
+            showToast('Arquivo JSON inválido');
+            return;
+          }
+          setLocalItems(parsed);
+          saveRoomToFirestore(parsed);
+          window.renderGrid();
+          schedulePosterHydration(false, 150);
+          showToast(`${parsed.length} item(ns) importado(s)!`);
+        } catch {
+          showToast('Erro ao ler JSON');
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    window.resetActiveShelfToDefault = function () {
+      const empty = DEFAULT_ITEMS.slice();
+      setLocalItems(empty);
+      saveRoomToFirestore(empty);
+      window.renderGrid();
+      showToast('Estante limpa');
+    };
+
+    async function saveRoomToFirestore(items) {
+      if (!fbDb || shelfMode !== 'shared' || !activeRoomCode) return;
+      const room = getActiveRoom();
+      if (!room) return;
+      try {
+        const ref = doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'rooms', activeRoomCode);
+        await setDoc(ref, {
+          code: activeRoomCode,
+          name: room.name,
+          items,
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        fbLastError = err?.code || err?.message || 'falha ao salvar sala';
+        syncHeaderAndModeUI();
+        if (creatorUnlocked) updateCreatorDiagnostics();
       }
-      saveLocal();
-      renderAll();
-      closeCreatorModal();
-    };
+    }
 
-    subscribeRoom();
-    renderAll();
+    async function syncMemberProfileToRoom(code) {
+      if (!fbDb || shelfMode !== 'shared' || !code) return;
+      const room = getActiveRoom();
+      if (!room) return;
+      const memberKey = fbAuthUid || userId;
+      try {
+        const ref = doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'rooms', code);
+        await setDoc(ref, {
+          code,
+          name: room.name,
+          members: {
+            [memberKey]: {
+              name: userName,
+              color: avatarColor,
+              updatedAt: Date.now()
+            }
+          }
+        }, { merge: true });
+      } catch (err) {
+        fbLastError = err?.code || err?.message || 'falha ao sincronizar perfil';
+        syncHeaderAndModeUI();
+        if (creatorUnlocked) updateCreatorDiagnostics();
+      }
+    }
+
+    async function publishDrawToFirestore(item) {
+      const drawId = 'd-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+      latestRoomDraw = { drawId, by: userName, source: drawSource, item, createdAt: Date.now() };
+      lastSeenDrawId = drawId;
+      safeSet(KEYS.DISMISSED_DRAW + activeRoomCode, '');
+      renderLiveDrawBanner();
+      if (!fbDb || shelfMode !== 'shared') return;
+      try {
+        const ref = doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'room_draws', activeRoomCode);
+        await setDoc(ref, latestRoomDraw, { merge: true });
+      } catch (err) {
+        fbLastError = err?.code || err?.message || 'falha ao publicar sorteio';
+        syncHeaderAndModeUI();
+        if (creatorUnlocked) updateCreatorDiagnostics();
+      }
+    }
+
+    function subscribeFirestoreRoom() {
+      if (fbUnsubRoom) { fbUnsubRoom(); fbUnsubRoom = null; }
+      if (fbUnsubDraw) { fbUnsubDraw(); fbUnsubDraw = null; }
+      if (!fbDb || shelfMode !== 'shared' || !activeRoomCode) return;
+
+      syncMemberProfileToRoom(activeRoomCode);
+
+      const roomRef = doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'rooms', activeRoomCode);
+      fbUnsubRoom = onSnapshot(roomRef, (snap) => {
+        fbLastError = '';
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (data.name) {
+          const target = rooms.find(r => r.code === activeRoomCode);
+          if (target) {
+            target.name = data.name;
+            safeSet(KEYS.ROOMS, JSON.stringify(rooms));
+            syncHeaderAndModeUI();
+          }
+        }
+        if (data.members && typeof data.members === 'object') {
+          roomMembers = data.members;
+          partnerName = resolvePartnerName(roomMembers);
+          syncHeaderAndModeUI();
+          if (creatorUnlocked) updateCreatorDiagnostics();
+        }
+        if (Array.isArray(data.items)) {
+          let cacheDirty = false;
+          for (const it of data.items) {
+            if (it && !isPlaceholderPoster(it.poster)) {
+              const ck = getPosterCacheKey(it);
+              if (posterCache[ck]?.url !== it.poster) {
+                posterCache[ck] = { url: it.poster, ts: Date.now() };
+                cacheDirty = true;
+              }
+            }
+          }
+          if (cacheDirty) savePosterCache();
+
+          setLocalItems(data.items);
+          window.renderGrid();
+          schedulePosterHydration(false, 450);
+        }
+      }, (err) => {
+        fbLastError = err?.code || err?.message || 'permissão negada no Firestore';
+        syncHeaderAndModeUI();
+        if (creatorUnlocked) updateCreatorDiagnostics();
+      });
+
+      const drawRef = doc(fbDb, 'artifacts', fbAppId, 'public', 'data', 'room_draws', activeRoomCode);
+      fbUnsubDraw = onSnapshot(drawRef, (snap) => {
+        if (!snap.exists()) return;
+        const draw = snap.data();
+        if (!draw?.drawId || !draw?.item) return;
+        latestRoomDraw = draw;
+        renderLiveDrawBanner();
+        if (draw.drawId !== lastSeenDrawId && draw.by !== userName) {
+          lastSeenDrawId = draw.drawId;
+          showToast(`${draw.by || getPartnerLabel()} sorteou "${draw.item.title}"!`);
+          const backdrop = document.getElementById('randomModalBackdrop');
+          if (backdrop && !backdrop.classList.contains('hidden')) {
+            renderRandomCard(draw.item, false, draw.by);
+          }
+        }
+      }, (err) => {
+        fbLastError = err?.code || err?.message || 'erro no sorteio ao vivo';
+        syncHeaderAndModeUI();
+        if (creatorUnlocked) updateCreatorDiagnostics();
+      });
+    }
+
+    async function initFirebase(cfg) {
+      try {
+        const app = getApps().length ? getApps()[0] : initializeApp(cfg);
+        fbDb = getFirestore(app);
+        fbAppId = typeof __app_id !== 'undefined' && __app_id ? __app_id : (cfg.projectId || 'nossa-estante-d47a6');
+        fbLastError = '';
+
+        const auth = getAuth(app);
+        try {
+          let cred;
+          if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+            cred = await signInWithCustomToken(auth, __initial_auth_token);
+          } else {
+            cred = await signInAnonymously(auth);
+          }
+          fbAuthUid = cred?.user?.uid || auth.currentUser?.uid || '';
+        } catch (authErr) {
+          fbAuthUid = '';
+          fbLastError = `auth: ${authErr?.code || authErr?.message || 'anônimo desativado'}`;
+        }
+
+        subscribeFirestoreRoom();
+        syncHeaderAndModeUI();
+        if (creatorUnlocked) updateCreatorDiagnostics();
+      } catch (err) {
+        fbDb = null;
+        fbAuthUid = '';
+        fbLastError = err?.code || err?.message || 'falha ao iniciar Firestore';
+        syncHeaderAndModeUI();
+        if (creatorUnlocked) updateCreatorDiagnostics();
+      }
+    }
+
+    document.getElementById('profileNameInput').value = userName;
+    purgeLegacySeededExamplesOnce();
+    applyTheme(safeGet(KEYS.THEME, 'dark'));
+    renderAvatarSwatches();
+    syncHeaderAndModeUI();
+    window.renderGrid('shared');
+    window.renderGrid('personal');
+    window.switchTab('estante');
+    window.__nossaEstanteBooted = true;
+    document.getElementById('bootFallbackNotice')?.classList.add('hidden');
+
+    schedulePosterHydration(false, 250);
+
+    const effectiveCfg = getEffectiveFirebaseConfig();
+    if (effectiveCfg) initFirebase(effectiveCfg);
+  </script>
+  <script>
+    window.dismissIntroSplash = function () {
+      var splash = document.getElementById('introSplash');
+      if (!splash || splash.dataset.closing) return;
+      splash.dataset.closing = '1';
+      splash.style.opacity = '0';
+      splash.style.pointerEvents = 'none';
+      setTimeout(function () {
+        splash.style.display = 'none';
+      }, 320);
+    };
+    setTimeout(window.dismissIntroSplash, 1150);
+
+    setTimeout(function () {
+      if (window.__nossaEstanteBooted) return;
+      try {
+        var root = document.documentElement;
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = localStorage.getItem('nossa_estante_theme') || 'dark';
+        root.classList.toggle('dark', theme === 'dark' || (theme === 'system' && prefersDark));
+
+        var notice = document.getElementById('bootFallbackNotice');
+        if (notice) notice.classList.remove('hidden');
+
+        var roomName = document.getElementById('headerRoomName');
+        if (roomName) roomName.textContent = localStorage.getItem('nossa_estante_shelf_mode') === 'personal' ? 'Pessoal' : 'Nossa Sala';
+
+        var grid = document.getElementById('posterGridShared');
+        if (grid && !grid.innerHTML.trim()) {
+          grid.innerHTML = '<div class="col-span-full p-5 rounded-2xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] text-xs text-[#64748B] dark:text-[#94A3B8]">Estante em modo de emergência. Verifique sua conexão com a internet ou abra o arquivo em um navegador atualizado.</div>';
+        }
+      } catch (e) {}
+    }, 1200);
   </script>
 </body>
 </html>
