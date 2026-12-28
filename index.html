@@ -334,16 +334,9 @@
     <!-- Seção do Catálogo -->
     <section id="catalogSection" class="space-y-4">
       <div class="flex items-center gap-2 min-w-0 w-full">
-        <div class="relative flex-1 min-w-0">
-          <svg class="w-4 h-4 text-[#64748B] dark:text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          <input
-            type="text"
-            id="searchInput"
-            oninput="window.renderGrid()"
-            placeholder="Filtrar na estante..."
-            class="w-full min-w-0 pl-10 pr-4 py-2.5 rounded-2xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] text-sm text-[#14181F] dark:text-white placeholder-[#94A3B8] focus:outline-none focus:border-blue-600"
-          />
-        </div>
+        <select id="searchInput" onchange="window.renderGrid()" aria-label="Filtrar por categoria" class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] text-sm text-[#14181F] dark:text-white focus:outline-none focus:border-blue-600">
+          <option value="">Todas as categorias</option>
+        </select>
         <button
           type="button"
           onclick="window.openAddModal()"
@@ -1709,12 +1702,54 @@
       return 3;
     }
 
+    function getCategories(item) {
+      return [item.type === 'tv' ? 'Séries' : 'Filmes', ...(item.genres || [])];
+    }
+
+    function updateCategoryOptions(mode) {
+      const select = document.getElementById('searchInput');
+      if (!select) return '';
+      const current = select.value;
+      if (mode !== shelfMode) return current;
+      const list = [...new Set(getLocalItems(mode).flatMap(getCategories))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      select.innerHTML = '<option value="">Todas as categorias</option>' +
+        list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      select.value = list.includes(current) ? current : '';
+      hydrateGenres(mode);
+      return select.value;
+    }
+
+    const triedGenres = new Set();
+    async function hydrateGenres(mode) {
+      const room = activeRoomCode;
+      const key = getEffectiveTmdbKey();
+      const pending = getLocalItems(mode).filter(i => !i.genres && !triedGenres.has(i.id) && /^tmdb-(movie|tv)-\d+$/.test(i.id));
+      if (!key || !pending.length) return;
+      pending.forEach(i => triedGenres.add(i.id));
+      const isBearer = key.length > 60 || key.startsWith('eyJ');
+      const found = new Map();
+      await Promise.all(pending.map(async (i) => {
+        const [, type, id] = i.id.split('-');
+        try {
+          const res = await fetch(`https://api.themoviedb.org/3/${type}/${id}?language=pt-BR${isBearer ? '' : `&api_key=${encodeURIComponent(key)}`}`,
+            isBearer ? { headers: { Authorization: `Bearer ${key}` } } : undefined);
+          if (res.ok) found.set(i.id, ((await res.json()).genres || []).map(g => g.name));
+        } catch {}
+      }));
+      if (!found.size || mode !== shelfMode || room !== activeRoomCode) return;
+      const items = getLocalItems(mode);
+      items.forEach(i => { if (found.has(i.id)) i.genres = found.get(i.id); });
+      setLocalItems(items, mode);
+      if (mode === 'shared') saveRoomToFirestore(items);
+      window.renderGrid();
+    }
+
     window.renderGrid = function (targetMode = shelfMode) {
       const sharedGrid = document.getElementById('posterGridShared');
       const personalGrid = document.getElementById('posterGridPersonal');
       const empty = document.getElementById('emptyState');
       const grid = targetMode === 'personal' ? personalGrid : sharedGrid;
-      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const q = updateCategoryOptions(targetMode);
       if (!grid || !empty) return;
 
       if (sharedGrid && personalGrid) {
@@ -1726,13 +1761,7 @@
       if (currentTab === 'assistindo') items = items.filter(i => i.status === 'watching');
       else if (currentTab === 'quero_ver') items = items.filter(i => i.status === 'want_to_watch');
 
-      if (q) {
-        items = items.filter(i =>
-          (i.title || '').toLowerCase().includes(q) ||
-          (i.genre || '').toLowerCase().includes(q) ||
-          String(i.year || '').includes(q)
-        );
-      }
+      if (q) items = items.filter(i => getCategories(i).includes(q));
 
       if (currentTab === 'estante') {
         items = [...items].sort((a, b) => {
