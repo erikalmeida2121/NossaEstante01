@@ -748,7 +748,6 @@
     };
 
     const DEFAULT_TMDB_API_KEY = '6f6cd93f5427aed1308e86f7de0efd76';
-    const DEFAULT_ROOM_CODE = '2325';
 
     const KEYS = {
       THEME: 'nossa_estante_theme',
@@ -986,21 +985,21 @@
       try {
         const raw = safeGet(KEYS.ROOMS, '');
         if (!raw) {
-          const initial = [{ code: DEFAULT_ROOM_CODE, name: 'Nossa Sala' }];
+          const initial = [];
           safeSet(KEYS.ROOMS, JSON.stringify(initial));
           return initial;
         }
         const parsed = JSON.parse(raw);
         return Array.isArray(parsed) ? parsed : [];
       } catch {
-        return [{ code: DEFAULT_ROOM_CODE, name: 'Nossa Sala' }];
+        return [];
       }
     })();
     let activeRoomCode = (() => {
       const saved = safeGet(KEYS.ACTIVE_ROOM, null);
       if (saved === null) {
-        safeSet(KEYS.ACTIVE_ROOM, DEFAULT_ROOM_CODE);
-        return DEFAULT_ROOM_CODE;
+        safeSet(KEYS.ACTIVE_ROOM, '');
+        return '';
       }
       return String(saved).trim().toUpperCase();
     })();
