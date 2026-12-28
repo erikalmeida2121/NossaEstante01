@@ -637,6 +637,7 @@
         </button>
       </div>
       <div id="roomsList" class="space-y-2 min-w-0"></div>
+      <div id="roomMembersBox" class="hidden min-w-0"></div>
       <div id="deleteRoomConfirmBox" class="hidden p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-2.5 min-w-0">
         <div class="space-y-1 min-w-0">
           <p class="text-xs font-black text-rose-500">Excluir sala compartilhada</p>
@@ -1121,6 +1122,36 @@
         .filter(([uid, info]) => uid !== userId && uid !== fbAuthUid && info && info.name)
         .sort((a, b) => (b[1]?.updatedAt || 0) - (a[1]?.updatedAt || 0));
       return entries[0]?.[1]?.name || '';
+    }
+
+    function memberName(id, fallback) {
+      const m = Object.values(roomMembers || {}).find(x => x && x.userId === id);
+      const name = m?.name || fallback;
+      return name && name !== 'Você' ? name : 'Sem nome';
+    }
+
+    function getRoomRatings(item) {
+      return Object.entries(item.ratings || {})
+        .map(([id, r]) => ({ id, value: Number(r?.value || 0), name: memberName(id, r?.name) }))
+        .filter(r => r.value > 0);
+    }
+
+    function getMyRating(item) {
+      return Number((shelfMode === 'personal' ? item.ratingMe : item.ratings?.[userId]?.value) || 0);
+    }
+
+    function renderRoomMembers() {
+      const box = document.getElementById('roomMembersBox');
+      if (!box) return;
+      const myKey = fbAuthUid || userId;
+      const people = new Map();
+      for (const [key, m] of Object.entries(roomMembers || {})) {
+        const id = m?.userId || key;
+        if (id !== userId && key !== myKey) people.set(id, m?.name && m.name !== 'Você' ? m.name : 'Sem nome');
+      }
+      box.classList.toggle('hidden', !activeRoomCode);
+      const names = [`${userName} (este aparelho)`, ...people.values()];
+      box.innerHTML = `<p class="text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1.5">Membros da sala (${names.length})</p><div class="flex flex-wrap gap-1.5">${names.map(n => `<span class="px-2.5 py-1 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-xs font-bold break-words">${escapeHtml(n)}</span>`).join('')}</div>`;
     }
 
     function getLocalItems(mode = shelfMode) {
@@ -1664,22 +1695,11 @@
 
     function formatRatingBadge(item, mode = shelfMode) {
       if (!item || item.status !== 'completed') return '';
-      const hasMe = item.ratingMe !== undefined && item.ratingMe !== null && item.ratingMe !== '' && Number(item.ratingMe) > 0;
-      const hasPartner = item.ratingPartner !== undefined && item.ratingPartner !== null && item.ratingPartner !== '' && Number(item.ratingPartner) > 0;
-      const me = hasMe ? Number(item.ratingMe) : null;
-      const partner = hasPartner ? Number(item.ratingPartner) : null;
-
-      if (mode === 'personal') {
-        return me !== null ? `★ ${me.toFixed(1)}` : '';
-      }
-
-      if (me !== null && partner !== null) {
-        const avg = Math.round(((me + partner) / 2) * 10) / 10;
-        return `★ ${avg.toFixed(1)}`;
-      }
-      if (me !== null) return `★ ${me.toFixed(1)}`;
-      if (partner !== null) return `★ ${partner.toFixed(1)}`;
-      return '';
+      const values = mode === 'personal'
+        ? [Number(item.ratingMe || 0)].filter(v => v > 0)
+        : getRoomRatings(item).map(r => r.value);
+      if (!values.length) return '';
+      return `★ ${(values.reduce((t, v) => t + v, 0) / values.length).toFixed(1)}`;
     }
 
     function getStatusPriority(status) {
@@ -1841,15 +1861,15 @@
           <div class="grid grid-cols-1 ${isPersonal ? '' : 'sm:grid-cols-2'} gap-3 min-w-0">
             <div class="p-3.5 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] min-w-0">
               <label class="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1.5 break-words">Sua nota (${escapeHtml(userName)})</label>
-              <select onchange="window.updateItemField('${escapeHtml(item.id)}', 'ratingMe', Number(this.value))" class="w-full min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] text-xs font-bold">
-                ${[0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(v => `<option value="${v}" ${Number(item.ratingMe||0)===v?'selected':''}>${v === 0 ? 'Sem nota' : `★ ${v}`}</option>`).join('')}
+              <select onchange="window.setMyRating('${escapeHtml(item.id)}', Number(this.value))" class="w-full min-w-0 px-3 py-2 rounded-xl bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] text-xs font-bold">
+                ${[0,0.5,1,1.5,2,2.5,3,3.5,4,4.5,5].map(v => `<option value="${v}" ${getMyRating(item)===v?'selected':''}>${v === 0 ? 'Sem nota' : `★ ${v}`}</option>`).join('')}
               </select>
             </div>
             ${isPersonal ? '' : `
             <div class="p-3.5 rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] min-w-0">
-              <p class="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1.5 break-words">Nota de ${escapeHtml(partnerLabel)} (leitura)</p>
+              <p class="block text-[10px] font-extrabold uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-1.5 break-words">Notas dos outros membros (leitura)</p>
               <div class="px-3 py-2 rounded-xl bg-white/60 dark:bg-[#1e293b]/60 border border-[#E2E8F0] dark:border-[#334155] text-xs font-extrabold text-[#fbbf24] break-words">
-                ${Number(item.ratingPartner || 0) ? `★ ${Number(item.ratingPartner)}` : 'Sem nota ainda'}
+                ${getRoomRatings(item).filter(r => r.id !== userId).map(r => `<p>${escapeHtml(r.name)}: ★ ${r.value}</p>`).join('') || 'Sem nota ainda'}
               </div>
             </div>`}
           </div>
@@ -1923,6 +1943,13 @@
       saveRoomToFirestore(items);
       window.renderGrid();
       window.openDetailModal(itemId);
+    };
+
+    window.setMyRating = function (itemId, value) {
+      if (shelfMode === 'personal') return window.updateItemField(itemId, 'ratingMe', value);
+      const item = getLocalItems().find(i => i.id === itemId);
+      if (!item) return;
+      window.updateItemField(itemId, 'ratings', { ...(item.ratings || {}), [userId]: { value, name: userName } });
     };
 
     window.addItemComment = function (itemId) {
@@ -2188,6 +2215,7 @@
     }
 
     window.openRoomsModal = function () {
+      renderRoomMembers();
       deletingRoomCode = null;
       document.getElementById('deleteRoomConfirmBox')?.classList.add('hidden');
       const list = document.getElementById('roomsList');
@@ -2464,6 +2492,7 @@
           name: room.name,
           members: {
             [memberKey]: {
+              userId,
               name: userName,
               color: avatarColor,
               updatedAt: Date.now()
@@ -2497,6 +2526,9 @@
     function subscribeFirestoreRoom() {
       if (fbUnsubRoom) { fbUnsubRoom(); fbUnsubRoom = null; }
       if (fbUnsubDraw) { fbUnsubDraw(); fbUnsubDraw = null; }
+      roomMembers = {};
+      partnerName = '';
+      renderRoomMembers();
       if (!fbDb || shelfMode !== 'shared' || !activeRoomCode) return;
 
       syncMemberProfileToRoom(activeRoomCode);
@@ -2517,6 +2549,7 @@
         if (data.members && typeof data.members === 'object') {
           roomMembers = data.members;
           partnerName = resolvePartnerName(roomMembers);
+          renderRoomMembers();
           syncHeaderAndModeUI();
           if (creatorUnlocked) updateCreatorDiagnostics();
         }
