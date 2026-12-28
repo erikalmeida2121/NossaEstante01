@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Nossa Estante — Filmes &amp; Séries</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#0b1120" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Nossa Estante" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <script>
+    let installPrompt = null;
+    addEventListener('beforeinstallprompt', e => {
+      e.preventDefault(); installPrompt = e;
+      document.getElementById('installBtn')?.classList.remove('hidden');
+    });
+    addEventListener('appinstalled', () => document.getElementById('installBtn')?.classList.add('hidden'));
+    async function installApp() {
+      if (!installPrompt) return;
+      installPrompt.prompt(); await installPrompt.userChoice;
+      installPrompt = null;
+      document.getElementById('installBtn').classList.add('hidden');
+    }
+    if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    html {
+      overflow-y: scroll;
+      scrollbar-gutter: stable;
+      background-color: #0b1120;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+      min-height: 100vh;
+      margin: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .pb-safe {
+      padding-bottom: max(0.875rem, env(safe-area-inset-bottom));
+    }
+    /* Fast Netflix-style splash screen */
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 9999;
+      background: radial-gradient(circle at center, #111c34 0%, #0b1120 70%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #splashScreen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    @keyframes netflixZoom {
+      0% { transform: scale(0.82); opacity: 0; }
+      35% { transform: scale(1.04); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .splash-logo-anim {
+      animation: netflixZoom 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    /* Remove flicker on shelf toggle */
+    .shelf-toggle-btn {
+      transition: none !important;
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="bg-[#0b1120] text-slate-100 antialiased">
+
+  <!-- Splash Screen -->
+  <div id="splashScreen" onclick="dismissSplash()">
+    <div class="splash-logo-anim flex flex-col items-center gap-3">
+      <svg class="w-28 h-28 drop-shadow-2xl" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Nossa Estante Logo">
+        <defs>
+          <linearGradient id="clapGradS" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#2563eb"/>
+          </linearGradient>
+          <linearGradient id="goldGradS" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fde047"/>
+            <stop offset="100%" stop-color="#f59e0b"/>
+          </linearGradient>
+        </defs>
+        <g transform="rotate(-12 18 42)">
+          <rect x="18" y="24" width="84" height="16" rx="4" fill="url(#clapGradS)"/>
+          <path d="M32 24L24 40H36L44 24H32ZM56 24L48 40H60L68 24H56ZM80 24L72 40H84L92 24H80Z" fill="#ffffff" fill-opacity="0.95"/>
+        </g>
+        <rect x="18" y="42" width="84" height="12" rx="3" fill="#1d4ed8"/>
+        <path d="M32 42L26 54H38L44 42H32ZM56 42L50 54H62L68 42H56ZM80 42L74 54H86L92 42H80Z" fill="#e0f2fe"/>
+        <rect x="18" y="54" width="84" height="50" rx="8" fill="#0f172a" stroke="url(#clapGradS)" stroke-width="3.5"/>
+        <line x1="20" y1="79" x2="100" y2="79" stroke="#38bdf8" stroke-width="2.5"/>
+        <path d="M37 60L39.6 65.2L45.3 66L41.2 70L42.2 75.7L37 73L31.8 75.7L32.8 70L28.7 66L34.4 65.2L37 60Z" fill="url(#goldGradS)"/>
+        <rect x="56" y="64" width="16" height="5" rx="1.5" fill="#38bdf8"/>
+        <rect x="54" y="70" width="20" height="5" rx="1.5" fill="#60a5fa"/>
+        <rect x="81" y="61" width="6" height="15" rx="1.5" fill="#38bdf8" transform="rotate(-12 84 68)"/>
+        <rect x="28" y="84" width="6" height="16" rx="1.5" fill="#60a5fa"/>
+        <rect x="36" y="84" width="5" height="16" rx="1.5" fill="#38bdf8" transform="rotate(-10 38 92)"/>
+        <path d="M56 85L68 92L56 99V85Z" fill="#e0f2fe"/>
+        <rect x="75" y="90" width="17" height="4" rx="1" fill="#38bdf8"/>
+        <rect x="77" y="95" width="15" height="4" rx="1" fill="#2563eb"/>
+      </svg>
+      <div class="text-2xl font-extrabold tracking-tight text-white">Nossa <span class="text-sky-400">Estante</span></div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header style="padding-top:env(safe-area-inset-top)" class="sticky top-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-b border-slate-800/80">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <svg class="w-9 h-9 shrink-0" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Nossa Estante">
+          <defs>
+            <linearGradient id="clapGradH" x1="0" y1="0" x2="120" y2="120" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#38bdf8"/>
+              <stop offset="100%" stop-color="#2563eb"/>
+            </linearGradient>
+          </defs>
+          <g transform="rotate(-12 18 42)">
+            <rect x="18" y="24" width="84" height="16" rx="4" fill="url(#clapGradH)"/>
+            <path d="M32 24L24 40H36L44 24H32ZM56 24L48 40H60L68 24H56ZM80 24L72 40H84L92 24H80Z" fill="#fff"/>
+          </g>
+          <rect x="18" y="42" width="84" height="12" rx="3" fill="#1d4ed8"/>
+          <rect x="18" y="54" width="84" height="50" rx="8" fill="#0f172a" stroke="url(#clapGradH)" stroke-width="4"/>
+          <line x1="20" y1="79" x2="100" y2="79" stroke="#38bdf8" stroke-width="3"/>
+          <path d="M37 60L39.6 65.2L45.3 66L41.2 70L42.2 75.7L37 73L31.8 75.7L32.8 70L28.7 66L34.4 65.2L37 60Z" fill="#fbbf24"/>
+          <path d="M56 85L68 92L56 99V85Z" fill="#e0f2fe"/>
+        </svg>
+        <div class="truncate">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">Nossa <span class="text-sky-400">Estante</span></h1>
+          <div class="flex items-center gap-1.5 mt-1">
+            <span id="roomBadge" class="text-[11px] font-medium text-slate-400">Sala 2325</span>
+            <span id="syncDot" class="w-1.5 h-1.5 rounded-full bg-amber-400" title="Sincronizando..."></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="drawBtn" onclick="openRandomDraw()" title="Sortear título" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-slate-700/70">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.2" fill="currentColor"/><circle cx="16" cy="8" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="8" cy="16" r="1.2" fill="currentColor"/><circle cx="16" cy="16" r="1.2" fill="currentColor"/></svg>
+        </button>
+        <button onclick="openRoomModal()" title="Salas compartilhadas" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-slate-700/70">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </button>
+        <button onclick="openCreatorModal()" title="Modo Criador" class="p-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700/70">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Fixed-width Segmented Toggle (no flicker / layout shift) -->
+    <div class="max-w-5xl mx-auto px-4 pb-3 flex items-center justify-between gap-2">
+      <div class="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800">
+        <button id="shelfSharedBtn" onclick="switchShelf('shared')" class="shelf-toggle-btn w-[136px] py-1.5 rounded-lg text-xs font-semibold text-center bg-sky-500 text-white">Compartilhada</button>
+        <button id="shelfPersonalBtn" onclick="switchShelf('personal')" class="shelf-toggle-btn w-[104px] py-1.5 rounded-lg text-xs font-semibold text-center text-slate-400">Pessoal</button>
+      </div>
+      <button onclick="openAddModal()" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold flex items-center gap-1.5 shrink-0">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 5v14M5 12h14"/></svg>
+        Adicionar
+      </button>
+    </div>
+  </header>
+
+  <button id="installBtn" onclick="installApp()" class="hidden fixed bottom-24 left-1/2 -translate-x-1/2 z-40 px-5 py-2.5 rounded-full bg-sky-500 text-white text-sm font-bold shadow-xl whitespace-nowrap">Instalar app</button>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 pt-4 pb-28">
+    <!-- Pre-rendered Dual Grids -->
+    <section id="posterGridShared" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5"></section>
+    <section id="posterGridPersonal" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5 hidden"></section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden py-16 text-center flex flex-col items-center justify-center gap-3">
+      <div class="w-16 h-16 rounded-2xl bg-slate-800/80 border border-slate-700/70 flex items-center justify-center text-sky-400">
+        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>
+      </div>
+      <h2 class="text-lg font-bold text-white">Sua estante está vazia</h2>
+      <p class="text-sm text-slate-400 max-w-xs">Adicione filmes e séries para começar a montar sua coleção.</p>
+      <button onclick="openAddModal()" class="mt-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold">Adicionar título</button>
+    </div>
+  </main>
+
+  <!-- Taller Bottom Tab Bar -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-[#0b1120]/95 backdrop-blur-md border-t border-slate-800/90 pb-safe">
+    <div class="max-w-5xl mx-auto grid grid-cols-4">
+      <button data-tab="estante" onclick="switchTab('estante')" class="tab-btn py-3.5 flex flex-col items-center justify-center text-sky-400">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="text-xs font-semibold mt-1">Estante</span>
+      </button>
+      <button data-tab="quero" onclick="switchTab('quero')" class="tab-btn py-3.5 flex flex-col items-center justify-center text-slate-400">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span class="text-xs font-semibold mt-1">Quero Ver</span>
+      </button>
+      <button data-tab="assistindo" onclick="switchTab('assistindo')" class="tab-btn py-3.5 flex flex-col items-center justify-center text-slate-400">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span class="text-xs font-semibold mt-1">Assistindo</span>
+      </button>
+      <button data-tab="concluido" onclick="switchTab('concluido')" class="tab-btn py-3.5 flex flex-col items-center justify-center text-slate-400">
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+        <span class="text-xs font-semibold mt-1">Concluído</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Add Modal -->
+  <div id="addModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Adicionar título</h3>
+        <button onclick="closeAddModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div class="flex gap-2 mb-3">
+        <input id="searchInput" type="text" placeholder="Buscar filme ou série no TMDB..." class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-sky-500" />
+        <button onclick="searchTMDB()" class="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold">Buscar</button>
+        <button id="addModalDrawBtn" onclick="openRandomDraw()" title="Sortear" class="px-3 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+        </button>
+      </div>
+      <div id="searchHistory" class="flex flex-wrap gap-1.5 mb-3"></div>
+      <div id="searchResults" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- Details Modal -->
+  <div id="detailsModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="detailsBody" class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-t-2xl sm:rounded-2xl p-5 max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- Rooms Modal (with 2-step deletion) -->
+  <div id="roomModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-white">Salas compartilhadas</h3>
+        <button onclick="closeRoomModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-400 mb-3">Sala atual: <strong id="currentRoomText" class="text-sky-400">2325</strong></p>
+      <div class="flex gap-2 mb-5">
+        <input id="roomCodeInput" type="text" placeholder="Código da sala (ex: 2325)" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+        <button onclick="joinRoom()" class="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-sm font-bold">Entrar</button>
+      </div>
+      <div class="border-t border-slate-800 pt-4">
+        <p class="text-xs font-semibold text-rose-400 mb-2">Excluir sala compartilhada</p>
+        <p class="text-[11px] text-slate-400 mb-2">Digite o código da sala atual para confirmar a exclusão permanente no servidor e no dispositivo.</p>
+        <div class="flex gap-2">
+          <input id="deleteRoomConfirmInput" type="text" placeholder="Confirmar código" class="flex-1 bg-slate-800 border border-rose-500/40 rounded-xl px-3 py-2 text-sm text-white" />
+          <button onclick="deleteCurrentRoom()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">Excluir</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Random Draw Modal -->
+  <div id="drawModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="drawBody" class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center"></div>
+  </div>
+
+  <!-- Creator Mode Modal (SHA-256 PIN) -->
+  <div id="creatorModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-2xl p-5">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-lg font-bold text-white">Modo Criador</h3>
+        <button onclick="closeCreatorModal()" class="text-slate-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+      <div id="creatorPinView">
+        <p class="text-xs text-slate-400 mb-3">Digite o PIN de criador para acessar ferramentas de manutenção.</p>
+        <div class="flex gap-2">
+          <input id="creatorPinInput" type="password" placeholder="PIN" class="flex-1 bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+          <button onclick="verifyCreatorPin()" class="px-4 py-2 rounded-xl bg-sky-500 text-white text-sm font-bold">Entrar</button>
+        </div>
+      </div>
+      <div id="creatorPanel" class="hidden space-y-2">
+        <button onclick="exportBackup()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-white">Exportar backup JSON</button>
+        <button onclick="clearCurrentShelf()" class="w-full py-2.5 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 border border-rose-500/40 text-sm font-semibold text-rose-300">Limpar estante atual</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, getDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const TMDB_KEY = "6f6cd93f5427aed1308e86f7de0efd76";
+    const DEFAULT_ITEMS = []; // Strictly empty initial state
+    const CREATOR_PIN_SHA256 = "03ac674216f3e15c761ee1a5e255f067953623c8b388b4459e13f978d7c846f4"; // "1234"
+
+    const firebaseConfig = {
+      projectId: "nossa-estante-d47a6",
+      appId: "1:000000000000:web:nossaestante"
+    };
+
+    let db = null;
+    try {
+      const app = initializeApp(firebaseConfig);
+      db = getFirestore(app);
+    } catch (e) {
+      console.warn("Firebase offline fallback:", e);
+    }
+
+    // One-time migration to clear legacy seeded examples
+    if (!localStorage.getItem("nossa_estante_cleared_v1")) {
+      localStorage.removeItem("nossa_estante_shared");
+      localStorage.removeItem("nossa_estante_personal");
+      localStorage.setItem("nossa_estante_cleared_v1", "1");
+    }
+
+    let state = {
+      shelf: "shared",
+      tab: "estante",
+      roomCode: localStorage.getItem("nossa_estante_room") || "2325",
+      sharedItems: JSON.parse(localStorage.getItem("nossa_estante_shared") || "[]"),
+      personalItems: JSON.parse(localStorage.getItem("nossa_estante_personal") || "[]")
+    };
+
+    let unsubRoom = null;
+
+    window.dismissSplash = () => {
+      const el = document.getElementById("splashScreen");
+      if (el) el.classList.add("hide");
+    };
+    setTimeout(window.dismissSplash, 1150);
+
+    function setSyncDot(color) {
+      const dot = document.getElementById("syncDot");
+      if (!dot) return;
+      dot.className = "w-1.5 h-1.5 rounded-full " + (color === "green" ? "bg-emerald-400" : color === "red" ? "bg-rose-400" : "bg-amber-400");
+    }
+
+    function saveLocal() {
+      localStorage.setItem("nossa_estante_shared", JSON.stringify(state.sharedItems));
+      localStorage.setItem("nossa_estante_personal", JSON.stringify(state.personalItems));
+      localStorage.setItem("nossa_estante_room", state.roomCode);
+    }
+
+    async function pushSharedToFirestore() {
+      if (!db) return;
+      try {
+        await setDoc(doc(db, "rooms", state.roomCode), { items: state.sharedItems, updatedAt: Date.now() }, { merge: true });
+        setSyncDot("green");
+      } catch (e) {
+        setSyncDot("red");
+      }
+    }
+
+    function subscribeRoom() {
+      document.getElementById("roomBadge").textContent = "Sala " + state.roomCode;
+      document.getElementById("currentRoomText").textContent = state.roomCode;
+      if (!db) { setSyncDot("amber"); return; }
+      if (unsubRoom) unsubRoom();
+      unsubRoom = onSnapshot(doc(db, "rooms", state.roomCode), (snap) => {
+        setSyncDot("green");
+        if (snap.exists() && Array.isArray(snap.data().items)) {
+          state.sharedItems = snap.data().items;
+          saveLocal();
+          renderAll();
+        }
+      }, () => setSyncDot("red"));
+    }
+
+    function getHistoryKey() {
+      return state.shelf === "shared" ? "nossa_estante_search_history_shared" : "nossa_estante_search_history_personal";
+    }
+
+    function renderSearchHistory() {
+      const container = document.getElementById("searchHistory");
+      const list = JSON.parse(localStorage.getItem(getHistoryKey()) || "[]");
+      container.innerHTML = list.map(q =>
+        `<button onclick="document.getElementById('searchInput').value='${q.replace(/'/g, "\\'")}'; searchTMDB()" class="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs hover:bg-slate-700">${q}</button>`
+      ).join("");
+    }
+
+    function saveSearchTerm(q) {
+      const key = getHistoryKey();
+      let list = JSON.parse(localStorage.getItem(key) || "[]").filter(x => x.toLowerCase() !== q.toLowerCase());
+      list.unshift(q);
+      localStorage.setItem(key, JSON.stringify(list.slice(0, 6)));
+      renderSearchHistory();
+    }
+
+    function statusLabel(s) {
+      return s === "concluido" ? "Concluído" : s === "assistindo" ? "Assistindo" : "Quero Ver";
+    }
+
+    function formatItemsForTab(items) {
+      let filtered = items.slice();
+      if (state.tab === "estante") {
+        // Concluído first on Estante tab
+        filtered.sort((a, b) => (a.status === "concluido" ? -1 : 1) - (b.status === "concluido" ? -1 : 1));
+      } else {
+        filtered = filtered.filter(i => i.status === state.tab);
+      }
+      return filtered;
+    }
+
+    function buildCardHTML(item) {
+      const poster = item.poster || "https://via.placeholder.com/300x450/0f172a/38bdf8?text=Sem+Capa";
+      const showBadge = !(state.tab === "estante" && item.status === "quero") && item.status !== "concluido";
+      const showRating = item.status === "concluido" && item.rating;
+      return `
+        <article onclick="openDetails('${item.id}')" class="group cursor-pointer rounded-2xl overflow-hidden bg-slate-900 border border-slate-800 hover:border-sky-500/60 flex flex-col">
+          <div class="relative aspect-[2/3] bg-slate-800 overflow-hidden">
+            <img src="${poster}" alt="${item.title}" decoding="sync" class="w-full h-full object-cover" />
+            ${showBadge ? `<span class="absolute top-2 left-2 px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-950/85 text-sky-300 border border-slate-700">${statusLabel(item.status)}</span>` : ""}
+            ${showRating ? `<span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/95 text-slate-950">★ ${item.rating}</span>` : ""}
+          </div>
+          <div class="p-2.5">
+            <h3 class="text-xs font-bold text-white truncate">${item.title}</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">${item.year || ""} ${item.type === "tv" ? "• Série" : "• Filme"}</p>
+          </div>
+        </article>`;
+    }
+
+    function renderGrid(elId, items) {
+      const el = document.getElementById(elId);
+      const list = formatItemsForTab(items);
+      el.innerHTML = list.map(buildCardHTML).join("");
+      return list.length;
+    }
+
+    function renderAll() {
+      const cShared = renderGrid("posterGridShared", state.sharedItems);
+      const cPersonal = renderGrid("posterGridPersonal", state.personalItems);
+      const isShared = state.shelf === "shared";
+      document.getElementById("posterGridShared").classList.toggle("hidden", !isShared);
+      document.getElementById("posterGridPersonal").classList.toggle("hidden", isShared);
+      document.getElementById("emptyState").classList.toggle("hidden", (isShared ? cShared : cPersonal) > 0);
+    }
+
+    window.switchShelf = (shelf) => {
+      state.shelf = shelf;
+      const isShared = shelf === "shared";
+      document.getElementById("shelfSharedBtn").className = "shelf-toggle-btn w-[136px] py-1.5 rounded-lg text-xs font-semibold text-center " + (isShared ? "bg-sky-500 text-white" : "text-slate-400");
+      document.getElementById("shelfPersonalBtn").className = "shelf-toggle-btn w-[104px] py-1.5 rounded-lg text-xs font-semibold text-center " + (!isShared ? "bg-sky-500 text-white" : "text-slate-400");
+      renderAll();
+    };
+
+    window.switchTab = (tab) => {
+      state.tab = tab;
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.classList.toggle("text-sky-400", btn.dataset.tab === tab);
+        btn.classList.toggle("text-slate-400", btn.dataset.tab !== tab);
+      });
+      renderAll();
+    };
+
+    window.openAddModal = () => {
+      renderSearchHistory();
+      document.getElementById("addModal").classList.remove("hidden");
+    };
+    window.closeAddModal = () => document.getElementById("addModal").classList.add("hidden");
+
+    window.searchTMDB = async () => {
+      const q = document.getElementById("searchInput").value.trim();
+      if (!q) return;
+      saveSearchTerm(q);
+      const resBox = document.getElementById("searchResults");
+      resBox.innerHTML = `<p class="text-xs text-slate-400">Buscando...</p>`;
+      try {
+        const resp = await fetch(`https://api.themoviedb.org/3/search/multi?api_key=${TMDB_KEY}&language=pt-BR&query=${encodeURIComponent(q)}`);
+        const data = await resp.json();
+        const results = (data.results || []).filter(r => r.media_type === "movie" || r.media_type === "tv").slice(0, 8);
+        if (!results.length) { resBox.innerHTML = `<p class="text-xs text-slate-400">Nenhum resultado encontrado.</p>`; return; }
+        resBox.innerHTML = results.map(r => {
+          const title = (r.title || r.name || "").replace(/'/g, "\\'");
+          const year = (r.release_date || r.first_air_date || "").slice(0, 4);
+          const poster = r.poster_path ? `https://image.tmdb.org/t/p/w500${r.poster_path}` : "";
+          return `
+            <div class="flex items-center gap-3 p-2 rounded-xl bg-slate-800/80 border border-slate-700/60">
+              <img src="${poster || 'https://via.placeholder.com/60x90/0f172a/38bdf8?text=?'}" class="w-11 h-16 rounded-lg object-cover bg-slate-700" />
+              <div class="flex-1 min-w-0">
+                <p class="text-xs font-bold text-white truncate">${r.title || r.name}</p>
+                <p class="text-[11px] text-slate-400">${year} • ${r.media_type === "tv" ? "Série" : "Filme"}</p>
+              </div>
+              <button onclick="addTitle('${r.id}','${title}','${year}','${r.media_type}','${poster}')" class="px-3 py-1.5 rounded-lg bg-sky-500 text-white text-xs font-bold">Adicionar</button>
+            </div>`;
+        }).join("");
+      } catch (e) {
+        resBox.innerHTML = `<p class="text-xs text-rose-400">Erro ao consultar o TMDB.</p>`;
+      }
+    };
+
+    window.addTitle = (id, title, year, type, poster) => {
+      const list = state.shelf === "shared" ? state.sharedItems : state.personalItems;
+      const item = { id: String(Date.now()), tmdbId: id, title, year, type, poster, status: "quero", rating: "", completedAt: "" };
+      list.unshift(item);
+      saveLocal();
+      if (state.shelf === "shared") pushSharedToFirestore();
+      closeAddModal();
+      renderAll();
+    };
+
+    window.openDetails = (id) => {
+      const list = state.shelf === "shared" ? state.sharedItems : state.personalItems;
+      const item = list.find(i => i.id === id);
+      if (!item) return;
+      const dateStr = item.status === "concluido" && item.completedAt ? `<p class="text-xs text-emerald-400 mt-1">Concluído em ${item.completedAt}</p>` : "";
+      document.getElementById("detailsBody").innerHTML = `
+        <div class="flex gap-4 mb-4">
+          <img src="${item.poster || 'https://via.placeholder.com/120x180'}" class="w-24 h-36 rounded-xl object-cover bg-slate-800" />
+          <div class="flex-1">
+            <h3 class="text-lg font-bold text-white leading-tight">${item.title}</h3>
+            <p class="text-xs text-slate-400 mt-1">${item.year || ""} • ${item.type === "tv" ? "Série" : "Filme"}</p>
+            ${dateStr}
+            <label class="block text-[11px] text-slate-400 mt-3 mb-1">Status</label>
+            <select onchange="updateItemStatus('${item.id}', this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-2.5 py-2 text-xs text-white">
+              <option value="quero" ${item.status === "quero" ? "selected" : ""}>Quero Ver</option>
+              <option value="assistindo" ${item.status === "assistindo" ? "selected" : ""}>Assistindo</option>
+              <option value="concluido" ${item.status === "concluido" ? "selected" : ""}>Concluído</option>
+            </select>
+          </div>
+        </div>
+        ${item.status === "concluido" ? `
+        <div class="mb-4">
+          <label class="block text-xs text-slate-400 mb-1">Nota (1 a 10)</label>
+          <input type="number" min="1" max="10" step="0.5" value="${item.rating || ""}" onchange="updateItemRating('${item.id}', this.value)" class="w-full bg-slate-800 border border-slate-700 rounded-xl px-3 py-2 text-sm text-white" />
+        </div>` : ""}
+        <div class="flex gap-2">
+          <button onclick="removeItem('${item.id}')" class="flex-1 py-2.5 rounded-xl bg-rose-600/20 border border-rose-500/40 text-rose-300 text-xs font-bold">Remover</button>
+          <button onclick="document.getElementById('detailsModal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Fechar</button>
+        </div>`;
+      document.getElementById("detailsModal").classList.remove("hidden");
+    };
+
+    window.updateItemStatus = (id, status) => {
+      const list = state.shelf === "shared" ? state.sharedItems : state.personalItems;
+      const item = list.find(i => i.id === id);
+      if (!item) return;
+      item.status = status;
+      if (status === "concluido") {
+        const d = new Date();
+        item.completedAt = d.toLocaleDateString("pt-BR");
+      } else {
+        item.completedAt = "";
+        item.rating = "";
+      }
+      saveLocal();
+      if (state.shelf === "shared") pushSharedToFirestore();
+      renderAll();
+      openDetails(id);
+    };
+
+    window.updateItemRating = (id, rating) => {
+      const list = state.shelf === "shared" ? state.sharedItems : state.personalItems;
+      const item = list.find(i => i.id === id);
+      if (!item) return;
+      item.rating = rating;
+      saveLocal();
+      if (state.shelf === "shared") pushSharedToFirestore();
+      renderAll();
+    };
+
+    window.removeItem = (id) => {
+      if (state.shelf === "shared") {
+        state.sharedItems = state.sharedItems.filter(i => i.id !== id);
+        pushSharedToFirestore();
+      } else {
+        state.personalItems = state.personalItems.filter(i => i.id !== id);
+      }
+      saveLocal();
+      document.getElementById("detailsModal").classList.add("hidden");
+      renderAll();
+    };
+
+    window.openRandomDraw = () => {
+      const list = state.shelf === "shared" ? state.sharedItems : state.personalItems;
+      const pool = list.filter(i => i.status !== "concluido");
+      const target = pool.length ? pool : list;
+      const body = document.getElementById("drawBody");
+      if (!target.length) {
+        body.innerHTML = `<p class="text-sm text-slate-300 mb-4">Adicione títulos na estante para sortear!</p><button onclick="document.getElementById('drawModal').classList.add('hidden')" class="px-4 py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">Fechar</button>`;
+      } else {
+        const pick = target[Math.floor(Math.random() * target.length)];
+        body.innerHTML = `
+          <p class="text-xs font-bold text-amber-300 uppercase tracking-wider mb-3">Sorteado!</p>
+          <img src="${pick.poster || 'https://via.placeholder.com/160x240'}" class="w-32 h-48 mx-auto rounded-xl object-cover mb-3" />
+          <h4 class="text-lg font-extrabold text-white">${pick.title}</h4>
+          <p class="text-xs text-slate-400 mb-4">${pick.year || ""}</p>
+          <div class="flex gap-2">
+            <button onclick="openRandomDraw()" class="flex-1 py-2.5 rounded-xl bg-amber-500 text-slate-950 text-xs font-bold">Sortear outro</button>
+            <button onclick="document.getElementById('drawModal').classList.add('hidden')" class="flex-1 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold">Fechar</button>
+          </div>`;
+      }
+      document.getElementById("drawModal").classList.remove("hidden");
+    };
+
+    window.openRoomModal = () => document.getElementById("roomModal").classList.remove("hidden");
+    window.closeRoomModal = () => document.getElementById("roomModal").classList.add("hidden");
+
+    window.joinRoom = () => {
+      const code = document.getElementById("roomCodeInput").value.trim();
+      if (!code) return;
+      state.roomCode = code;
+      saveLocal();
+      subscribeRoom();
+      closeRoomModal();
+    };
+
+    window.deleteCurrentRoom = async () => {
+      const confirmCode = document.getElementById("deleteRoomConfirmInput").value.trim();
+      if (confirmCode !== state.roomCode) {
+        alert("Digite o código exato da sala atual para confirmar a exclusão.");
+        return;
+      }
+      if (db) {
+        try {
+          await deleteDoc(doc(db, "rooms", state.roomCode));
+          await deleteDoc(doc(db, "room_draws", state.roomCode));
+        } catch (e) {
+          console.warn("Erro ao excluir sala no Firestore:", e);
+        }
+      }
+      state.sharedItems = [];
+      saveLocal();
+      document.getElementById("deleteRoomConfirmInput").value = "";
+      closeRoomModal();
+      renderAll();
+    };
+
+    window.openCreatorModal = () => document.getElementById("creatorModal").classList.remove("hidden");
+    window.closeCreatorModal = () => document.getElementById("creatorModal").classList.add("hidden");
+
+    window.verifyCreatorPin = async () => {
+      const pin = document.getElementById("creatorPinInput").value;
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
+      const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      if (hash === CREATOR_PIN_SHA256) {
+        document.getElementById("creatorPinView").classList.add("hidden");
+        document.getElementById("creatorPanel").classList.remove("hidden");
+      } else {
+        alert("PIN incorreto.");
+      }
+    };
+
+    window.exportBackup = () => {
+      const blob = new Blob([JSON.stringify({ shared: state.sharedItems, personal: state.personalItems }, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "nossa-estante-backup.json";
+      a.click();
+    };
+
+    window.clearCurrentShelf = () => {
+      if (state.shelf === "shared") {
+        state.sharedItems = [];
+        pushSharedToFirestore();
+      } else {
+        state.personalItems = [];
+      }
+      saveLocal();
+      renderAll();
+      closeCreatorModal();
+    };
+
+    subscribeRoom();
+    renderAll();
+  </script>
+</body>
+</html>
