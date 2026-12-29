@@ -611,6 +611,9 @@
         <button type="button" id="drawSourceWatchlist" onclick="window.setDrawSource('watchlist')" class="py-2 px-2 rounded-xl text-xs font-extrabold transition">Da lista Quero Ver</button>
         <button type="button" id="drawSourceTmdb" onclick="window.setDrawSource('tmdb')" class="py-2 px-2 rounded-xl text-xs font-extrabold transition">Descobrir no TMDB</button>
       </div>
+      <select id="drawCategory" aria-label="Categoria do sorteio" class="w-full px-3.5 py-2.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] text-sm focus:outline-none focus:border-blue-600">
+        <option value="">Todas as categorias</option>
+      </select>
       <div id="randomResultCard" class="rounded-2xl bg-[#F2F5F9] dark:bg-[#0b1120] border border-[#E2E8F0] dark:border-[#334155] p-4 min-h-[160px] flex items-center justify-center text-center min-w-0"></div>
       <div class="flex flex-wrap gap-2 min-w-0">
         <button type="button" id="drawActionBtn" onclick="window.runRandomDraw()" class="flex-1 min-w-[130px] py-3 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold active:scale-95 transition">Sortear agora</button>
@@ -2171,8 +2174,41 @@
     window.closeRandomModal = function () {
       document.getElementById('randomModalBackdrop')?.classList.add('hidden');
     };
+    let tmdbGenres = null;
+
+    function tmdbGet(path, params = '') {
+      const key = getEffectiveTmdbKey();
+      const isBearer = key.length > 60 || key.startsWith('eyJ');
+      return fetch(`https://api.themoviedb.org/3/${path}?language=pt-BR${params}${isBearer ? '' : `&api_key=${encodeURIComponent(key)}`}`,
+        isBearer ? { headers: { Authorization: `Bearer ${key}` } } : undefined)
+        .then(r => { if (!r.ok) throw new Error('tmdb'); return r.json(); });
+    }
+
+    async function updateDrawCategories() {
+      const select = document.getElementById('drawCategory');
+      if (!select) return;
+      if (drawSource === 'tmdb' && !tmdbGenres) {
+        try {
+          const found = {};
+          for (const type of ['movie', 'tv']) {
+            (await tmdbGet(`genre/${type}/list`)).genres.forEach(g => { (found[g.name] ||= {})[type] = g.id; });
+          }
+          tmdbGenres = found;
+        } catch {}
+      }
+      const names = drawSource === 'tmdb'
+        ? ['Filmes', 'Séries', ...Object.keys(tmdbGenres || {})]
+        : getLocalItems().flatMap(getCategories);
+      const list = [...new Set(names)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+      const current = select.value;
+      select.innerHTML = '<option value="">Todas as categorias</option>' +
+        list.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      select.value = list.includes(current) ? current : '';
+    }
+
     window.setDrawSource = function (source) {
       drawSource = source;
+      updateDrawCategories();
       const wBtn = document.getElementById('drawSourceWatchlist');
       const tBtn = document.getElementById('drawSourceTmdb');
       if (wBtn && tBtn) {
@@ -2198,20 +2234,29 @@
 
     window.runRandomDraw = async function () {
       let pool = [];
+      const category = document.getElementById('drawCategory')?.value || '';
+      const matches = i => !category || getCategories(i).includes(category);
       if (drawSource === 'watchlist') {
         pool = getLocalItems().filter(i => i.status === 'want_to_watch');
         if (!pool.length) pool = getLocalItems();
+        pool = pool.filter(matches);
       } else {
         const key = getEffectiveTmdbKey();
         if (key) {
           try {
             const page = Math.floor(Math.random() * 4) + 1;
-            const isBearer = key.length > 60 || key.startsWith('eyJ');
-            const url = isBearer
-              ? `https://api.themoviedb.org/3/trending/all/week?language=pt-BR&page=${page}`
-              : `https://api.themoviedb.org/3/trending/all/week?api_key=${encodeURIComponent(key)}&language=pt-BR&page=${page}`;
-            const res = await fetch(url, isBearer ? { headers: { Authorization: `Bearer ${key}` } } : undefined);
-            const data = await res.json();
+            let results = [];
+            if (!category) {
+              results = (await tmdbGet('trending/all/week', `&page=${page}`)).results || [];
+            } else {
+              const genre = tmdbGenres?.[category];
+              const types = category === 'Filmes' ? ['movie'] : category === 'Séries' ? ['tv'] : Object.keys(genre || {});
+              for (const type of types) {
+                const found = await tmdbGet(`discover/${type}`, `&sort_by=popularity.desc&page=${page}${genre ? `&with_genres=${genre[type]}` : ''}`);
+                results.push(...(found.results || []).map(r => ({ ...r, media_type: type })));
+              }
+            }
+            const data = { results };
             pool = (data.results || []).filter(r => r.media_type === 'movie' || r.media_type === 'tv').map(r => ({
               id: `tmdb-${r.media_type}-${r.id}`,
               title: r.title || r.name || 'Sem título',
@@ -2223,9 +2268,9 @@
             }));
           } catch {}
         }
-        if (!pool.length) pool = getLocalItems();
+        if (!pool.length && !category) pool = getLocalItems();
       }
-      if (!pool.length) return showToast('Nenhum título disponível para sortear');
+      if (!pool.length) return showToast(category ? 'Nenhum título encontrado nessa categoria' : 'Nenhum título disponível para sortear');
 
       let ticks = 0;
       const timer = setInterval(() => {
