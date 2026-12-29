@@ -630,7 +630,6 @@
         </button>
       </div>
       <div id="roomsList" class="space-y-2 min-w-0"></div>
-      <div id="roomMembersBox" class="hidden min-w-0"></div>
       <div id="deleteRoomConfirmBox" class="hidden p-3.5 rounded-2xl bg-rose-500/10 border border-rose-500/30 space-y-2.5 min-w-0">
         <div class="space-y-1 min-w-0">
           <p class="text-xs font-black text-rose-500">Excluir sala compartilhada</p>
@@ -1723,9 +1722,9 @@
     async function hydrateGenres(mode) {
       const room = activeRoomCode;
       const key = getEffectiveTmdbKey();
-      const pending = getLocalItems(mode).filter(i => !i.genres && !triedGenres.has(i.id) && /^tmdb-(movie|tv)-\d+$/.test(i.id));
+      const pending = getLocalItems(mode).filter(i => (!i.genres || (i.type === 'tv' && !i.seasons)) && !triedGenres.has(`${mode}|${room}|${i.id}`) && /^tmdb-(movie|tv)-\d+$/.test(i.id));
       if (!key || !pending.length) return;
-      pending.forEach(i => triedGenres.add(i.id));
+      pending.forEach(i => triedGenres.add(`${mode}|${room}|${i.id}`));
       const isBearer = key.length > 60 || key.startsWith('eyJ');
       const found = new Map();
       await Promise.all(pending.map(async (i) => {
@@ -1733,16 +1732,77 @@
         try {
           const res = await fetch(`https://api.themoviedb.org/3/${type}/${id}?language=pt-BR${isBearer ? '' : `&api_key=${encodeURIComponent(key)}`}`,
             isBearer ? { headers: { Authorization: `Bearer ${key}` } } : undefined);
-          if (res.ok) found.set(i.id, ((await res.json()).genres || []).map(g => g.name));
+          if (res.ok) {
+            const data = await res.json();
+            const aired = data.last_episode_to_air?.season_number || Infinity;
+            found.set(i.id, {
+              genres: (data.genres || []).map(g => g.name),
+              seasons: (data.seasons || []).filter(x => x.season_number > 0 && x.season_number <= aired && x.episode_count > 0).map(x => x.episode_count)
+            });
+          }
         } catch {}
       }));
-      if (!found.size || mode !== shelfMode || room !== activeRoomCode) return;
+      if (mode !== shelfMode || room !== activeRoomCode) {
+        pending.forEach(i => triedGenres.delete(`${mode}|${room}|${i.id}`));
+        return;
+      }
+      if (!found.size) return;
       const items = getLocalItems(mode);
-      items.forEach(i => { if (found.has(i.id)) i.genres = found.get(i.id); });
+      items.forEach(i => {
+        const info = found.get(i.id);
+        if (!info) return;
+        i.genres = info.genres;
+        if (i.type === 'tv') i.seasons = info.seasons;
+      });
       setLocalItems(items, mode);
       if (mode === 'shared') saveRoomToFirestore(items);
       window.renderGrid();
     }
+
+    function getProgress(item) {
+      const seasons = item.seasons || [];
+      const season = Math.min(item.season || 1, seasons.length || Infinity);
+      const episode = item.episode || 0;
+      const total = seasons[season - 1] || 0;
+      return { seasons, season, episode, total, last: !seasons.length || season >= seasons.length };
+    }
+
+    function episodeControlsHtml(item) {
+      const p = getProgress(item);
+      const id = escapeHtml(item.id);
+      return `<div class="space-y-1.5" onclick="event.stopPropagation()">
+        <p class="text-[11px] font-extrabold text-center">Temporada ${p.season}${p.seasons.length ? ` de ${p.seasons.length}` : ''} • Ep ${p.episode}${p.total ? `/${p.total}` : ''}</p>
+        <div class="flex gap-1.5">
+          <button type="button" onclick="window.stepEpisode('${id}', -1)" class="px-3 py-1.5 rounded-xl bg-[#F2F5F9] dark:bg-[#0b1120] text-[11px] font-extrabold">−1</button>
+          <button type="button" onclick="window.stepEpisode('${id}', 1)" class="flex-1 py-1.5 rounded-xl bg-blue-600 text-white text-[11px] font-extrabold active:scale-95 transition">+1 ep</button>
+        </div>
+      </div>`;
+    }
+
+    window.stepEpisode = function (itemId, delta) {
+      const items = getLocalItems();
+      const item = items.find(i => i.id === itemId);
+      if (!item) return;
+      let { seasons, season, episode, total, last } = getProgress(item);
+      episode += delta;
+      if (total && episode >= total && !last) {
+        showToast(`Temporada ${season} concluída!`);
+        season++;
+        episode = 0;
+      } else if (episode < 0) {
+        if (season > 1) { season--; episode = (seasons[season - 1] || 1) - 1; }
+        else episode = 0;
+      } else if (total && episode > total) {
+        episode = total;
+      }
+      item.season = season;
+      item.episode = episode;
+      item.updatedAt = Math.floor(Date.now() / 1000);
+      setLocalItems(items);
+      saveRoomToFirestore(items);
+      window.renderGrid();
+      if (!document.getElementById('detailModalBackdrop')?.classList.contains('hidden')) window.openDetailModal(itemId);
+    };
 
     window.renderGrid = function (targetMode = shelfMode) {
       const sharedGrid = document.getElementById('posterGridShared');
@@ -1824,11 +1884,14 @@
             ? 'bg-blue-600/95 text-white'
             : 'bg-black/65 text-white';
 
-        const quickActionHtml = item.status === 'want_to_watch' && currentTab !== 'estante'
+        let quickActionHtml = item.status === 'want_to_watch' && currentTab !== 'estante'
           ? `<button type="button" onclick="event.stopPropagation(); window.quickSetStatus('${escapeHtml(item.id)}', 'watching')" class="w-full py-1.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-extrabold active:scale-95 transition">Começar a assistir</button>`
           : isWatching
             ? `<button type="button" onclick="event.stopPropagation(); window.quickSetStatus('${escapeHtml(item.id)}', 'completed')" class="w-full py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-[11px] font-extrabold active:scale-95 transition">Marcar concluído</button>`
             : '';
+        if (isWatching && item.type === 'tv') {
+          quickActionHtml = episodeControlsHtml(item) + (getProgress(item).last ? quickActionHtml : '');
+        }
 
         const displayPoster = getDisplayPoster(item);
         preloadPosterUrl(displayPoster);
@@ -1935,6 +1998,7 @@
           </button>
         </div>
 
+        ${item.type === 'tv' && item.status === 'watching' ? episodeControlsHtml(item) : ''}
         ${synopsisHtml}
         ${ratingSectionHtml}
 
@@ -2244,7 +2308,6 @@
     }
 
     window.openRoomsModal = function () {
-      renderRoomMembers();
       deletingRoomCode = null;
       document.getElementById('deleteRoomConfirmBox')?.classList.add('hidden');
       const list = document.getElementById('roomsList');
@@ -2264,11 +2327,13 @@
                   <button type="button" onclick="window.openRenameRoomModal('${escapeHtml(r.code)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-white dark:bg-[#1e293b] border border-[#E2E8F0] dark:border-[#334155] shrink-0 whitespace-nowrap">Renomear</button>
                   <button type="button" onclick="window.requestDeleteRoom('${escapeHtml(r.code)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-rose-500/12 text-rose-500 border border-rose-500/25 hover:bg-rose-500/20 transition shrink-0 whitespace-nowrap">Excluir</button>
                 </div>
+                ${active ? '<div id="roomMembersBox" class="w-full pt-2 border-t border-blue-600/25"></div>' : ''}
               </div>
             `;
           }).join('');
         }
       }
+      renderRoomMembers();
       document.getElementById('roomsModalBackdrop')?.classList.remove('hidden');
     };
     window.requestDeleteRoom = function (code) {
